@@ -4,7 +4,7 @@ This is the working plan for rebuilding Bespoke Library in Django and taking it 
 
 - **Version:** 2 (2026-12-10). Replaces the plan to repair the Flask app.
 - **Status:** Final. Change it through the [change log](#change-log) as things are learned.
-- **Where we are:** Phase 0, in progress. The old site is already down because its Oracle services stopped.
+- **Where we are:** Phase 1. Exit gate 0 passed on 2026-12-10.
 
 ## Contents
 
@@ -191,10 +191,9 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [x] **0.2 Save the unfinished Flask work (S).** The uncommitted work went to a `legacy-flask` branch in the old repo, and the planning files to a `rebuild` branch until this repo existed.
   - **Done when:** `legacy-flask` is on GitHub and `git status` is clean.
 
-- [ ] **0.3 Back up the old databases (S).** Run `pg_dump` on Postgres and `mongodump` on Cosmos. Keep both with a copy of `FERNET_KEY`, outside the repo. This is insurance; we don't plan to use it.
-  - If Postgres ran on the stopped Oracle server, recover it only if it holds something you need. The plan doesn't depend on it.
+- [x] **0.3 Back up the old databases (S).** **Dropped** on 2026-12-10: the old app had few users, and re-entering its data by hand is easy. The old data is discarded, as already decided.
 
-- [ ] **0.4 Keep the old site down (S).** The old app has known security holes, so don't restart it to look around.
+- [x] **0.4 Keep the old site down (S).** The old app has known security holes, so don't restart it to look around.
   - In the old repo, disable the Azure Static Web Apps deployment workflow first, because any push to its `main`, or pull request into it, can deploy the old frontend.
   - Don't run the old repo's migration workflow. It isn't carried over.
   - The repo also mentions Render and Railway. Check both for a running copy or automatic deploys.
@@ -221,9 +220,9 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - **Done when:** a new session opened in that folder can say where we are.
 
 ### Exit gate 0
-- [ ] Manuscripts, old code and old databases are all saved
-- [ ] The old API is offline and will stay that way
-- [ ] The rebuild repo exists, with a clean history
+- [x] Manuscripts and old code are saved (old databases deliberately not backed up; see 0.3)
+- [x] The old API is offline and will stay that way
+- [x] The rebuild repo exists, with a clean history
 
 ---
 
@@ -411,7 +410,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   1. Invite → sign in → username → read → comment
   2. Upload → publish → see the comment → start a second draft
 
-- [ ] **4.8 Delete the old services (S).** Once the new site has run for a month, delete the old API, Cosmos DB, old Postgres, Static Web App and Auth0 application. **This can't be undone**, so check the 0.3 backups open first.
+- [ ] **4.8 Delete the old services (S).** Once the new site has run for a month, delete the old API, Cosmos DB, old Postgres, Static Web App and Auth0 application. **This can't be undone**, and there are no backups (0.3 was dropped), so first make sure nothing in them is still wanted.
 
 ### Exit gate 4 = Launch level A
 - [ ] Two or more real readers have read and commented
@@ -772,3 +771,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-10 | 0.5 changed to making the old repo private |
 | 2026-12-10 | The rebuild moves to a new public repo (0.7), and the Flask version is published as a snapshot (0.6) |
 | 2026-12-10 | Planning files copied into this repo, with details about the old repo removed. Tracking continues here. |
+| 2026-12-10 | 0.3 dropped: no backups of the old databases, because the data is easy to re-enter. 4.8 updated to match. Exit gate 0 passed. |
