@@ -230,7 +230,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 **Goal:** sign in, see your name, sign out, on a real address, with the security foundations in place.
 
-- [ ] **1.1 Start the project (S).**
+- [x] **1.1 Start the project (S).**
   - Work in the new repo from 0.7. Nothing is copied from the Flask app except by deliberate choice.
   - Create the Django project with separate settings for development, tests and production. Production settings stop with a clear message if anything required is missing.
   - Pin all dependencies with a lock file. Add `ruff` for linting.

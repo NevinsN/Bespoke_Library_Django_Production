@@ -8,22 +8,30 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 - **Phase:** 1, A secure skeleton, live on Azure. Exit gate 0 passed on 2026-12-10.
 - **Phase 0 summary:** all tasks closed. 0.3 (database backups) was dropped by the user's decision; see the roadmap's change log. 0.4 was checked from outside (old site and API don't answer) plus the user's dashboard checks. Gate check: the new repo's history has only its own commits, and `legacy-flask` is on the old repo's GitHub.
-- **In progress:** nothing.
-- **Branch:** `main`. Start task branches from here on, beginning with `1.1-start-project`.
+- **Done in Phase 1:** 1.1. Checked 2026-12-10: `runserver` served Django's "install worked" page (HTTP 200); `manage.py check` passes for development, test and production (with fake values); production stops with a message naming every missing variable; `ruff check` passes.
+- **In progress:** nothing. 1.1 is on branch `1.1-start-project`, not yet committed.
+- **Branch:** `1.1-start-project`.
+
+## What exists
+
+- `uv` manages Python 3.12 and dependencies (`pyproject.toml`, `uv.lock`). Run things with `uv run ...`; on this PC `uv` is installed as a Python module, so use `python -m uv run ...` if `uv` isn't on PATH.
+- Packages: Django 6.1, `psycopg` 3 (added early so production settings load), `ruff` (dev only, with security checks on).
+- `config/settings/`: `base`, `development` (default for `manage.py`, SQLite for now), `test`, `production` (default for `wsgi.py` and `asgi.py`).
+- **No migrations have been run, on purpose.** The custom user model (1.3) must exist first.
+- `check --deploy` still warns about HSTS, the HTTPS redirect and secure cookies. Those are task 1.6.
 
 ## Next step
 
-**Task 1.1: start the Django project.** Read roadmap 1.1, plus "Main packages" and "Choices that are hard to change later".
-- Python 3.12.4 is installed. Django 6.1 needs 3.12 or newer, so that's fine.
-- For the lock file, `uv` isn't installed. It's free; suggest it (it manages the virtual environment and writes `uv.lock`), and ask before installing.
-- Create the project with separate development, test and production settings. Production settings must stop with a clear message if a required setting is missing.
-- **Don't run `migrate` yet.** 1.3 adds the custom user model, which must come before the first migration. `runserver` warns about unapplied migrations; that's expected.
-- Add `ruff`. Explain new Django ideas (project vs app, settings modules, `manage.py`) as they come up.
-- **Done when:** `python manage.py runserver` shows a page.
+**Task 1.2: local development.** Read roadmap 1.2. Docker 29.8 is installed.
+- `docker-compose.yml` with Postgres on Neon's current major version (check Neon's docs for it). Point development and test settings at it, and drop SQLite.
+- Commit `.env.example` with fake values. Development settings must refuse a database that looks like production (for example, any host that isn't local).
+- Write a README for this app (there's none yet) that gets a fresh clone running.
+- **Still no `migrate`** until 1.3. Check 1.2 with `manage.py check --database default` instead.
+- **Done when:** a fresh clone runs by following the README.
 
 ## Waiting on the user
 
-- [ ] OK to install `uv` (1.1)
+- [ ] Commit and push 1.1 when ready (it can be merged into `main` once pushed)
 
 ## Watch for
 
@@ -54,6 +62,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 Newest first, 5 at most.
 
+- **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
 - **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
 - **2026-12-10 (2):** Published the Flask snapshot and ticked 0.6. Created this repo, copied in the plan with details about the old repo removed, and pushed the first commit.
 - **2026-12-10 (1):** Analyzed the old app, chose the Django rebuild, finalized the roadmap and set up tracking. Old repo made private, Flask work saved.
