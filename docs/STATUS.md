@@ -7,23 +7,24 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 ## Now
 
 - **Phase:** 0, Retire the old app safely
-- **Done:** 0.1, 0.2, 0.5 and 0.6 (the Flask snapshot is public, and the user reported linking it from their portfolio site).
-- **In progress:** 0.7. The first commit is pushed to `main`. The user reported turning on secret scanning and push protection before the push; Claude couldn't check those settings without a login.
+- **Done:** 0.1, 0.2, 0.5, 0.6 and 0.7.
+  - 0.6: the Flask snapshot is public; the user reported linking it from their portfolio site.
+  - 0.7: this repo is public with a first commit on `main`, checked with no login. The user reported turning on secret scanning and push protection before the push, and that a new session here correctly said where we are.
+- **In progress:** nothing.
 - **Not started:** 0.3 (back up the old databases) and 0.4 (keep the old site down). Both are done from `../Bespoke_Library`.
 - **Branch:** `main`. Start a task branch for 1.1.
 
 ## Next step
 
-**Finish 0.7.**
-- Open a new Claude session in this folder and check it can say where we are. That's 0.7's "Done when". If it can, tick 0.7.
-- Then, in `../Bespoke_Library`, replace its `docs/STATUS.md` with a short pointer to this file, and commit that on its `rebuild` branch with the user's OK.
+**Task 0.4: keep the old site down** (recommended before 0.3, because the old site has known security holes). Read roadmap 0.4. The work happens in the old repo, `../Bespoke_Library`, and in Azure, Render, Railway and Oracle, which the user checks.
+1. Disable the old repo's Azure Static Web Apps workflow, without pushing to that repo's `main`. Disabling it on GitHub (Actions → the workflow → Disable) needs no push.
+2. The user checks Render, Railway and Oracle, and whether the old frontend still loads.
 
-**Then:** 0.3 or 0.4, whichever the user prefers. 0.4 matters more, because the old site has known security holes.
+The old repo's tracking now just points here. Track everything in this file.
 
 ## Waiting on the user
 
-- [ ] Open a new session in this folder to check 0.7
-- [ ] Choose 0.3 or 0.4 next
+- [ ] Confirm 0.4 next, or choose 0.3
 
 ## Outside the repo
 

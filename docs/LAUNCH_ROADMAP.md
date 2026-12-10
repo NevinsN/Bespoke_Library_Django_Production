@@ -212,7 +212,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Create an empty public repo on GitHub, then push one commit that uses your GitHub no-reply email.
   - **Done when:** it opens in a private browser window and your resume links to it.
 
-- [ ] **0.7 Create the public rebuild repo (S).** Do this before any Django code is written.
+- [x] **0.7 Create the public rebuild repo (S).** Do this before any Django code is written.
   - Start it empty. **Never push a branch from the old repo to it**, because the old history would go too.
   - Use your GitHub no-reply email from the first commit.
   - Turn on secret scanning and push protection before the first push.
