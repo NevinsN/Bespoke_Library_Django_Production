@@ -9,7 +9,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Phase:** 1, A secure skeleton, live on Azure. Exit gate 0 passed on 2026-12-10.
 - **Phase 0 summary:** all tasks closed. 0.3 (database backups) was dropped by the user's decision; see the roadmap's change log. 0.4 was checked from outside (old site and API don't answer) plus the user's dashboard checks. Gate check: the new repo's history has only its own commits, and `legacy-flask` is on the old repo's GitHub.
 - **Done in Phase 1:** 1.1. Checked 2026-12-10: `runserver` served Django's "install worked" page (HTTP 200); `manage.py check` passes for development, test and production (with fake values); production stops with a message naming every missing variable; `ruff check` passes.
-- **In progress:** nothing. 1.1 is on branch `1.1-start-project`, not yet committed.
+- **In progress:** nothing. 1.1 is committed and pushed on branch `1.1-start-project`, not yet merged into `main`.
 - **Branch:** `1.1-start-project`.
 
 ## What exists
@@ -31,7 +31,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Waiting on the user
 
-- [ ] Commit and push 1.1 when ready (it can be merged into `main` once pushed)
+- [ ] Merge `1.1-start-project` into `main` (a pull request on GitHub, or ask Claude to merge locally), or keep building 1.2 on top of it
 
 ## Watch for
 
