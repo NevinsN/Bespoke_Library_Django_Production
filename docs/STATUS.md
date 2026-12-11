@@ -8,10 +8,10 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 - **Phase:** 1, A secure skeleton, live on Azure. Exit gate 0 passed on 2026-12-10.
 - **Phase 0:** closed. 0.3 (database backups) was dropped by the user's decision; see the roadmap's change log.
-- **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6 and 1.7, each checked against its "Done when" (details are in this file's Git history). 1.7 was proved by pull request 3, a deliberately failing test: GitHub's API shows the check failed and it was closed unmerged, and the user reported that GitHub refused the merge.
+- **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8a and 1.8b, each checked against its "Done when" (details are in this file's Git history). 1.8a: the image ran on this PC with production settings and Azure's limits; GitHub's API shows pull request 4 merged on 2026-12-11 with all three checks passing, and `Container image` is now required for `main`. 1.8b: migrations ran on Neon as `neondb_owner`, then `check_database_role` and `migrate --check` passed as `bespoke_app` (all run through the image over `verify-full`, 2026-12-11).
 - **In progress:** 1.4. Google sign-in, sign-out, the admin and returning to the requested page all work with real Auth0 on the user's PC (user reported, 2026-12-11). No token is stored, and Auth0 offers no password option (checked). **Left before ticking:** Microsoft and the production Auth0 application, both planned for 1.8e.
-- **In progress:** 1.8a. Checked on this PC, 2026-12-11: the image builds and `scripts/check-container.sh` passes with Azure's limits (¼ CPU, 0.5 GB); the first page came about 8 seconds after starting, using 75 MB. With `verify-full`, the app refused a database with an unknown certificate, the wrong name or no encryption, and accepted a correct one; Neon's real certificate passes. The site recovered from a database restart. **Left before ticking:** the new "Container image" check passing on GitHub and being required for `main`.
-- **Branch:** `1.8a-container`, from `main` (which has 1.2 to 1.7). It holds 1.8a and the notes that finish 1.7. Committed and pushed, 2026-12-11; check GitHub for whether it's merged.
+- **Next task:** 1.8c, Azure by hand. Not started.
+- **Branch:** `1.8b-database`, from `main` (which has 1.2 to 1.8a). It holds 1.8b (the move west, `scripts/neon-app-role.sql`, `check_database_role` and its tests) and the ticks of 1.8a and 1.8b. Committed and pushed, 2026-12-11; check GitHub for whether it's merged.
 
 ## What exists
 
@@ -20,7 +20,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - `config/settings/`: `base`, `development` (default for `manage.py`), `test` (used by `pytest`), `production` (default for `wsgi.py` and `asgi.py`).
 - `docker-compose.yml`: Postgres 18 (Neon's default for new projects, checked in its docs 2026-12-11) on `127.0.0.1:5433`, because another program on this PC uses 5432.
 - `config/database.py` reads `DATABASE_URL` and refuses non-local hosts in development and tests. `.env` is needed locally; copy `.env.example`.
-- `README.md` has the setup steps, and `docs/SIGN_IN_SETUP.md` the Auth0 ones. `tests/` has 84 tests. `.github/workflows/checks.yml` runs them on pull requests.
+- `README.md` has the setup steps, and `docs/SIGN_IN_SETUP.md` the Auth0 ones. `tests/` has 90 tests. `.github/workflows/checks.yml` runs them on pull requests.
 - Sign-in: `accounts/oidc.py` (Authlib), `accounts/views.py`, `accounts/forms.py` (reserved usernames), plain unstyled pages in `templates/`. An account is created only once a username is chosen. No login token is stored, even on the server; sign-out uses Auth0's session ID (`sid`) instead.
 - Admin: `accounts/admin_site.py` replaces Django's login, logout and password pages. Signed-in people who aren't admins get a 404. `config/apps.py` switches it on.
 - `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions.
@@ -31,18 +31,13 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-**Finish 1.8a.**
-1. The user opens a pull request from `1.8a-container`, merge it when all three checks pass, and add `Container image` to the `Protect main` ruleset.
-2. Confirm both through GitHub's API (no login needed), then tick 1.8a.
+**Merge 1.8b:** the user opens a pull request from `1.8b-database` and merges it once all three checks pass. Then **1.8c, Azure by hand.** Read roadmap 1.8c. Budget alerts come first, before anything else is created. Region: West US 2. When choosing how the app connects to Neon: with the pooled address, set `DISABLE_SERVER_SIDE_CURSORS = True`, because Neon's pooler doesn't keep sessions.
 
-**Then 1.8b, the database.** Read roadmap 1.8b, which has the region. Give the user steps to create the Neon project; they enter all passwords themselves. If the app uses Neon's pooled address, set `DISABLE_SERVER_SIDE_CURSORS = True`, because its pooler doesn't keep sessions.
+For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner, direct) and `.env.neon-app` (`bespoke_app`, direct) with the image, e.g. `docker run --rm --env-file .env.neon-app bespoke-library python manage.py check_database_role`. Never read or print those files. Set real Neon passwords with Neon's Reset password (Branches > Primary > Roles & Databases), never with SQL: Neon keeps SQL text, passwords included.
 
 ## Waiting on the user
 
-- [ ] Open and merge the pull request from `1.8a-container`, then require `Container image` for `main`.
-- [ ] Delete the `throwaway-failing-test` branch on GitHub. It must never be merged. The merged 1.1 to 1.7 branches can go too.
-- [ ] For 1.8b: a Neon account. Agree to the proposed regions (Neon in Ohio, Azure in Illinois).
-- [ ] For 1.8c: an Azure account with an active subscription. They may have one already, because the old frontend was on Azure.
+- [ ] Delete the `throwaway-failing-test` branch on GitHub. It must never be merged. The user reported deleting it on 2026-12-11, but `git ls-remote` still listed it afterwards, and `1.7-tests-on-pull-requests` (merged) was gone instead. The merged 1.1 to 1.8a branches can go too.
 - [ ] For 1.8e: the site's address, whether to use an Auth0 custom domain, Microsoft sign-in (`docs/SIGN_IN_SETUP.md` step 5) and the production Auth0 application.
 - [ ] Optional: the local database has two test accounts. `manage.py flush` clears them.
 
@@ -60,7 +55,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 | Old repo | Private, no forks | Checked with no login; forks reported by user, 2026-12-10 |
 | Flask snapshot repo | Public, one commit | Checked with no login, 2026-12-10 |
 | This repo on GitHub | Public; secret scanning and push protection on | Settings reported by user, 2026-12-10 |
-| Rules for `main` | Pull request required, both checks required, no force pushes or deletion | Checked 2026-12-11 |
+| Rules for `main` | Pull request required; `Lint and tests`, `Dependency vulnerabilities` and `Container image` required; no force pushes or deletion | Checked through GitHub's API, 2026-12-11 |
 | Old API | Doesn't answer; its custom domain has no DNS record. The Oracle instance exists but is stopped; it also ran other projects | DNS checked 2026-12-10; Oracle reported by user |
 | Render | All apps suspended by the user | User, 2026-12-10 |
 | Railway | Nothing there; the trial expired | User, 2026-12-10 |
@@ -69,7 +64,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 | Old Cosmos DB | Not backed up, by decision; to be deleted in 4.8 | User decision, 2026-12-10 |
 | Old Postgres | Not backed up, by decision; may be on the stopped Oracle instance | User decision, 2026-12-10 |
 | Auth0 (development) and Google sign-in | Working; passwords are off | Sign-in reported by user; login page checked 2026-12-11 |
-| New Neon and Azure setup | Not created, as far as we know | Nothing reported yet, 2026-12-11 |
+| New Neon and Azure setup | Neon project in AWS Oregon, Postgres 18, with the limited `bespoke_app` role; migrations applied. Azure subscription is active and offers Container Apps in West US 2, nothing created; existing items are the old Static Web App (Global) and a shared dashboard (West US 2) | User, 2026-12-11 |
 
 ## Known problems
 
@@ -81,8 +76,8 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 Newest first, 5 at most.
 
+- **2026-12-11 (2):** User merged pull request 4 and required `Container image` for `main`; both confirmed through GitHub's API. Ticked 1.8a. Started branch `1.8b-database`. User confirmed Azure is active and chose to move the region west (Neon Oregon, Azure West US 2); recorded in the roadmap. User created the Neon project; wrote and tested the app role script, which the user ran on Neon. Added `check_database_role`, ran migrations on Neon, proved `bespoke_app` is limited and ticked 1.8b.
 - **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both. Built sign-in for 1.4 (Google works), connected the admin to it, and ticked 1.5, 1.6 and 1.7. Merged 1.2 to 1.7 into `main` and protected it. Split 1.8, built the container, and chose central US.
 - **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
 - **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
 - **2026-12-10 (2):** Published the Flask snapshot and ticked 0.6. Created this repo, copied in the plan with details about the old repo removed, and pushed the first commit.
-- **2026-12-10 (1):** Analyzed the old app, chose the Django rebuild, finalized the roadmap and set up tracking. Old repo made private, Flask work saved.
