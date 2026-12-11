@@ -8,6 +8,7 @@ The full list is in "Reference: settings and secrets" in docs/LAUNCH_ROADMAP.md.
 
 import os
 
+import certifi
 from django.core.exceptions import ImproperlyConfigured
 
 from config.csp import content_security_policy
@@ -51,12 +52,44 @@ DATABASES = {
     "default": {
         **database_from_url(os.environ["DATABASE_URL"]),
         "CONN_MAX_AGE": 60,
-        # The database is reached over the internet, so always use TLS.
-        "OPTIONS": {"sslmode": "require"},
+        # Neon closes connections when it goes to sleep, so test one before reusing it.
+        "CONN_HEALTH_CHECKS": True,
+        # The database is reached over the internet. "verify-full" encrypts the
+        # connection and also checks that it's really our database answering,
+        # using certifi's list of trusted certificate authorities.
+        "OPTIONS": {"sslmode": "verify-full", "sslrootcert": certifi.where()},
     }
 }
 
 SECURE_CSP = content_security_policy(OIDC_ISSUER)
+
+# WhiteNoise serves CSS and JavaScript files straight from Django. The Dockerfile
+# collects them into STATIC_ROOT. Each file's name includes a code made from its
+# contents, so browsers can keep it forever and still notice a new version.
+STATIC_ROOT = BASE_DIR / "staticfiles"  # noqa: F405
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+MIDDLEWARE.insert(  # noqa: F405
+    MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,  # noqa: F405
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+)
+
+# Print warnings and errors, which is where the host collects logs from. Without
+# this, Django prints nothing in production, not even crashes.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": [], "level": "WARNING"},
+        # Skips "page not found" and similar, because those lines include the
+        # address, which could be an invite link.
+        "django.request": {"level": "ERROR"},
+    },
+}
 
 # HTTPS only. The host's proxy handles HTTPS and passes requests on over HTTP, so
 # Django reads this header to learn how the visitor connected. That's only safe

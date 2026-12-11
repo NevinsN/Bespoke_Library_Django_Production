@@ -267,19 +267,42 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [x] **1.6 Browser protections (S).** Apply the [security rules](#reference-security-rules): secure cookies, HTTPS only, Content Security Policy and no outside scripts.
   - **Done when:** `manage.py check --deploy` is clean.
 
-- [ ] **1.7 Tests on every pull request (S).** GitHub Actions runs linting, tests against real Postgres, a missing-migration check and a dependency vulnerability scan. Protect `main` so they must pass.
+- [x] **1.7 Tests on every pull request (S).** GitHub Actions runs linting, tests against real Postgres, a missing-migration check and a dependency vulnerability scan. Protect `main` so they must pass.
 
-- [ ] **1.8 Deploy (L).**
-  - Write a `Dockerfile` that builds static files and runs as a non-root user.
-  - Create the Neon database in the AWS region nearest the Azure region you choose.
-  - Create the Container App with ¼ CPU, 0.5 GB memory, **minimum 0 and maximum 1 replica**, and a **30-minute** idle timer. The default of 5 minutes would put the app to sleep while someone reads a chapter.
+- [ ] **1.8 Deploy (L).** Split into five parts. Tick this when all five are done.
+  - **Done when:** merging to `main` deploys, and you can sign in at your real address.
+
+- [ ] **1.8a The container (M).** Needs no accounts.
+  - Write a `Dockerfile` that builds static files and runs as a non-root user, with a production web server and WhiteNoise.
+  - Connect to the database with `sslmode=verify-full`, which Neon recommends. The current `require` encrypts but doesn't check who is at the other end.
+  - Build the image in the pull request checks, so a broken one can't be merged.
+  - **Done when:** the image runs on your PC with production settings, and serves the home page and the admin's styles.
+
+- [ ] **1.8b The database (S).**
+  - Region: central US, because readers are across the US (owner, 2026-12-11). Proposed pair: Neon in AWS `us-east-2` (Ohio), its most central US region, and Azure North Central US (Illinois), which is close to it. Before creating anything, check that Azure offers Container Apps there on the owner's subscription. If not, use Central US (Iowa). Neon's region can't be changed later.
+  - Create the Neon project on Postgres 18. Make a limited role for the app with SQL, because roles made in Neon's console get administrator rights.
+  - The app uses the limited role. Migrations use the owner role and the direct address, not the pooled one.
+  - **Done when:** migrations run, and a test shows the app's role can't change a table.
+
+- [ ] **1.8c Azure by hand, once (M).**
+  - **Before creating anything else,** set budget alerts at a very low amount. **Alerts warn you; they don't stop charges.**
+  - Create the Container App with ¼ CPU, 0.5 GB memory, and **minimum 0 and maximum 1 replica**.
+  - Raise the idle timer to **30 minutes**. The default of 5 would put the app to sleep while someone reads a chapter. Microsoft's scaling page gives the default but not how to change it, so confirm this first.
+  - Don't save logs to Log Analytics until its cost is checked. The live log stream works without it.
+  - **Done when:** the home page loads at the address Azure gives you, and the app goes to sleep when idle.
+
+- [ ] **1.8d Deploy on merge (M).**
   - GitHub signs in to Azure through Entra workload identity, so no Azure password is stored.
   - Use a container registry that's free for this repo. Azure's own registry may not be.
   - Migrations run as a separate step before the new version starts.
-  - Set Azure budget alerts at a very low amount. **Alerts warn you; they don't stop charges.**
-  - Connect your domain with a CNAME directly to the app, then check that the free certificate renews while the app sleeps.
-  - Once HTTPS works at your address, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
-  - **Done when:** merging to `main` deploys, and you can sign in at your real address.
+  - **Done when:** merging to `main` deploys, and a failed migration leaves the old version running.
+
+- [ ] **1.8e Your address and sign-in (M).**
+  - Decide on an Auth0 custom domain first. It changes every stored login, so it can't wait.
+  - Connect your domain with a CNAME directly to the app. Microsoft says the app must be running when the free certificate is issued and renewed, and doesn't say whether a sleeping app counts. Check that it renews.
+  - Create the production Auth0 application and add Microsoft sign-in, which finishes 1.4.
+  - Once HTTPS works, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
+  - **Done when:** you can sign in at your real address with Google and with Microsoft.
 
 - [ ] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
   - A nightly job dumps the database, **encrypts it before it leaves the job**, and stores it outside Neon (D4). Keep 7 daily and 4 weekly copies.
@@ -679,12 +702,12 @@ Use Container Apps secrets to begin with. Moving them to Azure Key Vault with a 
 
 ## Reference: staying free
 
-Limits checked on 2026-12-10. They change, so check again before 1.8 and every few months.
+Limits checked on 2026-12-11. They change, so check again before 1.8 and every few months.
 
 | Service | Free allowance | What it means for us |
 |---|---|---|
 | Azure Container Apps | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month | About **200 hours awake** at ¼ CPU and 0.5 GB, or 6.5 hours a day |
-| Neon | 1 GB and 100 compute hours per project a month | Roughly 400 hours at the smallest size. Thousands of chapters fit. |
+| Neon | 1 GB, 100 compute hours and 5 GB of traffic per project a month | Roughly 400 hours at the smallest size. Thousands of chapters fit. Over the limit, the database stops until the next month instead of charging. |
 | Auth0 | 25,000 monthly users | Plenty. Check which features are included. |
 
 Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/), [Neon plans](https://neon.com/docs/introduction/plans), [Auth0 pricing](https://auth0.com/pricing)
@@ -774,3 +797,5 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-10 | Planning files copied into this repo, with details about the old repo removed. Tracking continues here. |
 | 2026-12-10 | 0.3 dropped: no backups of the old databases, because the data is easy to re-enter. 4.8 updated to match. Exit gate 0 passed. |
 | 2026-12-11 | 1.8 gains a step to lengthen HSTS, because 1.6 starts it at an hour |
+| 2026-12-11 | 1.8 split into 1.8a to 1.8e, after rereading Azure's and Neon's docs. Adds stricter database TLS. |
+| 2026-12-11 | Hosting region set to central US (1.8b) |
