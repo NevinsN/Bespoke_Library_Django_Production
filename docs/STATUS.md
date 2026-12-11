@@ -11,7 +11,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8a and 1.8b, each checked against its "Done when" (details are in this file's Git history). 1.8a: the image ran on this PC with production settings and Azure's limits; GitHub's API shows pull request 4 merged on 2026-12-11 with all three checks passing, and `Container image` is now required for `main`. 1.8b: migrations ran on Neon as `neondb_owner`, then `check_database_role` and `migrate --check` passed as `bespoke_app` (all run through the image over `verify-full`, 2026-12-11).
 - **In progress:** 1.4. Google sign-in, sign-out, the admin and returning to the requested page all work with real Auth0 on the user's PC (user reported, 2026-12-11). No token is stored, and Auth0 offers no password option (checked). **Left before ticking:** Microsoft and the production Auth0 application, both planned for 1.8e.
 - **Next task:** 1.8c, Azure by hand. Not started.
-- **Branch:** `1.8b-database`, from `main` (which has 1.2 to 1.8a). It holds 1.8b (the move west, `scripts/neon-app-role.sql`, `check_database_role` and its tests) and the ticks of 1.8a and 1.8b, all uncommitted.
+- **Branch:** `1.8b-database`, from `main` (which has 1.2 to 1.8a). It holds 1.8b (the move west, `scripts/neon-app-role.sql`, `check_database_role` and its tests) and the ticks of 1.8a and 1.8b. Committed and pushed, 2026-12-11; check GitHub for whether it's merged.
 
 ## What exists
 
@@ -31,7 +31,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-**Commit and merge 1.8b** when the user asks. Then **1.8c, Azure by hand.** Read roadmap 1.8c. Budget alerts come first, before anything else is created. Region: West US 2. When choosing how the app connects to Neon: with the pooled address, set `DISABLE_SERVER_SIDE_CURSORS = True`, because Neon's pooler doesn't keep sessions.
+**Merge 1.8b:** the user opens a pull request from `1.8b-database` and merges it once all three checks pass. Then **1.8c, Azure by hand.** Read roadmap 1.8c. Budget alerts come first, before anything else is created. Region: West US 2. When choosing how the app connects to Neon: with the pooled address, set `DISABLE_SERVER_SIDE_CURSORS = True`, because Neon's pooler doesn't keep sessions.
 
 For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner, direct) and `.env.neon-app` (`bespoke_app`, direct) with the image, e.g. `docker run --rm --env-file .env.neon-app bespoke-library python manage.py check_database_role`. Never read or print those files. Set real Neon passwords with Neon's Reset password (Branches > Primary > Roles & Databases), never with SQL: Neon keeps SQL text, passwords included.
 
