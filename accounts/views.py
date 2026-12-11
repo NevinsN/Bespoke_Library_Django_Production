@@ -15,6 +15,7 @@ from authlib.common.errors import AuthlibBaseError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -40,12 +41,14 @@ PROVIDER_SESSION = "provider_session"
 PENDING_SECONDS = 60 * 60
 
 
+@login_not_required
 @never_cache
 @require_GET
 def home(request):
     return render(request, "home.html")
 
 
+@login_not_required
 @never_cache
 @require_GET
 def sign_in(request):
@@ -65,6 +68,7 @@ def sign_in(request):
     return response
 
 
+@login_not_required
 @never_cache
 @require_GET
 def sign_in_callback(request):
@@ -102,6 +106,7 @@ def sign_in_callback(request):
     return redirect("choose_username")
 
 
+@login_not_required
 @never_cache
 @require_http_methods(["GET", "POST"])
 def choose_username(request):
@@ -120,6 +125,7 @@ def choose_username(request):
     return render(request, "accounts/choose_username.html", {"form": form})
 
 
+@login_not_required
 @never_cache
 @require_POST
 def sign_out(request):

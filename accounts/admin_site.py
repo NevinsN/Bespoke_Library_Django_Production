@@ -1,6 +1,7 @@
 """Django's admin, using our sign-in instead of its own password pages."""
 
 from django.contrib.admin import AdminSite
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.shortcuts import redirect
@@ -8,9 +9,7 @@ from django.urls import reverse
 
 
 class BespokeAdminSite(AdminSite):
-    def has_permission(self, request):
-        return super().has_permission(request) and not request.user.is_suspended
-
+    @login_not_required
     def login(self, request, extra_context=None):
         """Django sends everyone here who can't open an admin page."""
         index = reverse("admin:index")

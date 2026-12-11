@@ -1,7 +1,6 @@
 """The admin uses the same sign-in as the rest of the site."""
 
 import pytest
-from django.utils import timezone
 
 from accounts.models import User
 
@@ -14,9 +13,13 @@ def admin():
 
 
 def test_signed_out_people_go_to_our_sign_in_and_back(client):
+    # The admin's front page goes through its own login address first.
     reply = client.get("/admin/")
     assert reply["Location"] == "/admin/login/?next=/admin/"
     assert client.get(reply["Location"])["Location"] == "/sign-in/?next=/admin/"
+
+    reply = client.get("/admin/auth/group/")
+    assert reply["Location"] == "/sign-in/?next=/admin/auth/group/"
 
 
 def test_admins_can_open_it(client, admin):
@@ -27,13 +30,6 @@ def test_admins_can_open_it(client, admin):
 
 def test_ordinary_people_get_a_404(client):
     client.force_login(User.objects.create_user("Heron"))
-    assert client.get("/admin/", follow=True).status_code == 404
-
-
-def test_suspended_admins_get_a_404(client, admin):
-    admin.suspended_at = timezone.now()
-    admin.save()
-    client.force_login(admin)
     assert client.get("/admin/", follow=True).status_code == 404
 
 

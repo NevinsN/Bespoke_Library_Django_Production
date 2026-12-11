@@ -259,7 +259,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Sign-out ends both the Django and Auth0 sessions.
   - **Done when:** a new person can open a link, sign in, choose a username and land on that page.
 
-- [ ] **1.5 Deny by default (S).**
+- [x] **1.5 Deny by default (S).**
   - Use Django's `LoginRequiredMiddleware`, so a page is private unless marked public. REST Framework defaults to denying access.
   - Add middleware that blocks suspended users on every request.
   - **Done when:** a test lists every URL and fails if one is public but not on the approved list.

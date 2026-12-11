@@ -11,8 +11,9 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Done in Phase 1:** 1.1. Checked 2026-12-10: `runserver` served Django's "install worked" page (HTTP 200); `manage.py check` passes for development, test and production (with fake values); production stops with a message naming every missing variable; `ruff check` passes.
 - **Done:** 1.2. Checked 2026-12-11 by following the README in a fresh clone (with the uncommitted files copied in): Postgres started, `check --database default` passed, 11 tests passed, `runserver` served the welcome page and the admin sign-in page (HTTP 200). Development settings refused a remote database; production settings still load with fake values.
 - **Done:** 1.3. Checked 2026-12-11: 29 tests pass, including two identities on one user and one identity refused for two users; `makemigrations --check` is clean; the development database was empty, then migrated, and `accounts_user` has no email or password column.
-- **In progress:** 1.4. Sign-in with Google works on the user's PC (user reported, 2026-12-11). Checked from this side: one user with one Google identity, a signed-in session with Auth0's `sid` and no token stored, Auth0's page offers only Google and no password, 65 tests pass. Sign-out works with no extra page (user reported). The admin used Django's password form; it now uses our sign-in and sign-out (tests pass, and the redirects to Auth0 were checked on a running server; the user reported it works). **Left before ticking:** Microsoft, the production Auth0 application, and the user confirming the linked page. Committed, not pushed.
-- **Branch:** `1.4-sign-in`, on top of `1.3-users` and `1.2-local-development` (each committed, none pushed).
+- **Done:** 1.5. Checked 2026-12-11: a test opens every URL signed out and fails if one is public but not on its list (proved by adding a public page, which it named); suspending someone takes effect on their next request; 75 tests pass.
+- **In progress:** 1.4. Sign-in with Google works on the user's PC (user reported, 2026-12-11). Checked from this side: one user with one Google identity, a signed-in session with Auth0's `sid` and no token stored, Auth0's page offers only Google and no password, 65 tests pass. Sign-out works with no extra page (user reported). The admin used Django's password form; it now uses our sign-in and sign-out (tests pass, and the redirects to Auth0 were checked on a running server; the user reported it works). Returning to the requested page works with real Auth0 for the admin (user reported); for a new person it's covered by a test. **Left before ticking:** Microsoft and the production Auth0 application.
+- **Branch:** `1.5-deny-by-default`. It contains `1.2-local-development`, `1.3-users` and `1.4-sign-in`, so one pull request from it into `main` covers all four. Check `git status` and the remote for what's pushed and merged.
 
 ## What exists
 
@@ -24,22 +25,23 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - `README.md` has the setup steps, and `docs/SIGN_IN_SETUP.md` the Auth0 ones. `tests/` covers the database guard, accounts and sign-in.
 - Sign-in: `accounts/oidc.py` (Authlib), `accounts/views.py`, `accounts/forms.py` (reserved usernames), plain unstyled pages in `templates/`. An account is created only once a username is chosen. No login token is stored, even on the server; sign-out uses Auth0's session ID (`sid`) instead.
 - Admin: `accounts/admin_site.py` replaces Django's login, logout and password pages. Signed-in people who aren't admins get a 404. `config/apps.py` switches it on.
-- `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions. Suspended admins lose their permissions, but blocking suspended users from every page is 1.5.
+- `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions.
+- Private by default: `LoginRequiredMiddleware`, with `@login_not_required` on public views and the approved list in `tests/test_private_by_default.py`. `SuspendedUserMiddleware` shows suspended people one page. `REST_FRAMEWORK` in `base.py` already requires sign-in, but **REST Framework isn't installed yet**, so test that setting when it is.
 - The first migration has been run on the development database. Never edit `0001_initial.py` once it's committed; add new migrations.
 - `check --deploy` still warns about HSTS, the HTTPS redirect and secure cookies. Those are task 1.6.
 
 ## Next step
 
-**Task 1.5: deny by default**, while Microsoft (the rest of 1.4) waits for an Azure account. Read roadmap 1.5 and "Reference: access rules".
-
-`LOGIN_URL` is already set. The home page and the four sign-in pages are the ones to mark public.
+**Task 1.6: browser protections.** Read roadmap 1.6 and "Reference: security rules". Start a new branch from `main` once the pull request is merged, or from `1.5-deny-by-default` if it isn't.
+- In production settings: secure cookies, HTTPS redirect, HSTS (start with a short time, because browsers remember it), and `SECURE_PROXY_SSL_HEADER` for Azure's proxy.
+- Content Security Policy, using Django's built-in support: scripts only from our own site, none inline, no framing. Check that sign-out still works, because `form-action` can block its redirect to Auth0, and that the admin still works.
+- **Done when:** `manage.py check --deploy` is clean with production settings.
 
 ## Waiting on the user
 
 - [ ] Reset their local accounts if they want to (`manage.py flush`), then sign in with the right Google account and run `set_role` again.
-- [ ] Confirm that the `?from=invite` link landed on `/?from=invite`.
 - [ ] `docs/SIGN_IN_SETUP.md` step 5 (Microsoft), which needs an Azure account with a subscription, and the production Auth0 application.
-- [ ] Say when to push the branches.
+- [ ] Open and merge a pull request from `1.5-deny-by-default` into `main` on GitHub.
 
 ## Watch for
 
@@ -74,7 +76,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 Newest first, 5 at most.
 
-- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both, then wrote the sign-in code for 1.4.
+- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both. Built sign-in for 1.4 (Google works), connected the admin to it, and ticked 1.5.
 - **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
 - **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
 - **2026-12-10 (2):** Published the Flask snapshot and ticked 0.6. Created this repo, copied in the plan with details about the old repo removed, and pushed the first commit.

@@ -32,7 +32,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Every page needs a sign-in unless its view has @login_not_required.
+    # tests/test_private_by_default.py lists the pages allowed to be public.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SuspendedUserMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -67,6 +71,13 @@ AUTHENTICATION_BACKENDS = ["accounts.backends.SessionBackend"]
 
 # Where Django sends people who need to sign in.
 LOGIN_URL = "sign_in"
+
+# For Django REST Framework, which arrives with the first React screen. It skips
+# LoginRequiredMiddleware and does its own checks, and allows everyone by default.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
