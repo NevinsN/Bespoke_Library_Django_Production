@@ -236,7 +236,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Pin all dependencies with a lock file. Add `ruff` for linting.
   - **Done when:** `python manage.py runserver` shows a page.
 
-- [ ] **1.2 Local development (S).**
+- [x] **1.2 Local development (S).**
   - `docker-compose.yml` runs Postgres on the same major version as Neon.
   - Commit an `.env.example` with fake values. Local settings must refuse to connect to a production database.
   - Rewrite the README, which describes a different app.

@@ -1,0 +1,26 @@
+# The local database. Start it with: docker compose up -d --wait
+# Nothing here is secret: it only accepts connections from this computer.
+name: bespoke-library
+
+services:
+  db:
+    # Keep this on the same major version as Neon (18 is Neon's default).
+    image: postgres:18
+    environment:
+      POSTGRES_USER: bespoke
+      POSTGRES_PASSWORD: local-only-password
+      POSTGRES_DB: bespoke
+    ports:
+      # 5433, because another Postgres on your computer may already use 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the image's first-run setup only answers on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bespoke", "-d", "bespoke"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

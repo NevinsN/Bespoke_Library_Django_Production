@@ -1,8 +1,11 @@
 """Settings for the automated tests.
 
-Run tests with ``DJANGO_SETTINGS_MODULE=config.settings.test``. Task 1.2
-switches the tests to Postgres, so they match production.
+``uv run pytest`` uses these (set in pyproject.toml).
 """
+
+from dotenv import load_dotenv
+
+from config.database import local_database_from_env
 
 from .base import *  # noqa: F403
 
@@ -12,9 +15,9 @@ SECRET_KEY = "test-only-key-not-secret"  # noqa: S105
 
 ALLOWED_HOSTS = ["testserver"]
 
-# Django's test runner keeps an SQLite test database in memory.
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-    }
-}
+# Read .env if there is one. Real environment variables take priority over it.
+load_dotenv(BASE_DIR / ".env")  # noqa: F405
+
+# The same Postgres as development. Tests never touch your development data:
+# Django creates a separate "test_bespoke" database and deletes it afterwards.
+DATABASES = {"default": local_database_from_env()}

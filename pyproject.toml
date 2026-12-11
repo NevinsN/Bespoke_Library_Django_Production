@@ -9,6 +9,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "python-dotenv>=1.2.4",
     "ruff>=0.17.7",
 ]
 
@@ -26,3 +29,7 @@ select = ["E", "W", "F", "I", "B", "UP", "DJ", "S"]
 # Tests use plain assert statements.
 "**/tests/*" = ["S101"]
 "**/test_*.py" = ["S101"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
