@@ -1,5 +1,5 @@
 # Runs on every pull request into main, and on main after a merge.
-# GitHub is set to refuse a merge unless both jobs pass, so if you rename a job,
+# GitHub is set to refuse a merge unless every job here passes, so if you add or rename a job,
 # update the rule for main in the repo's settings too.
 name: Checks
 
@@ -77,3 +77,16 @@ jobs:
       - name: Compare uv.lock with known vulnerabilities
         # "uv audit" is marked experimental, so UV_VERSION above keeps it from changing.
         run: uv audit --locked --preview-features audit-command
+
+  container:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag bespoke-library:check .
+      - name: Start it like the live site and check that it works
+        run: bash scripts/check-container.sh bespoke-library:check

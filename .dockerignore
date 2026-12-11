@@ -1,0 +1,10 @@
+# Leaves out everything except what's listed, so a secret or a stray file can't
+# end up in the image. Add new Django apps here.
+*
+!accounts
+!config
+!templates
+!manage.py
+!pyproject.toml
+!uv.lock
+**/__pycache__
