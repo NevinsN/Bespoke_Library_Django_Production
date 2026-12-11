@@ -264,7 +264,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Add middleware that blocks suspended users on every request.
   - **Done when:** a test lists every URL and fails if one is public but not on the approved list.
 
-- [ ] **1.6 Browser protections (S).** Apply the [security rules](#reference-security-rules): secure cookies, HTTPS only, Content Security Policy and no outside scripts.
+- [x] **1.6 Browser protections (S).** Apply the [security rules](#reference-security-rules): secure cookies, HTTPS only, Content Security Policy and no outside scripts.
   - **Done when:** `manage.py check --deploy` is clean.
 
 - [ ] **1.7 Tests on every pull request (S).** GitHub Actions runs linting, tests against real Postgres, a missing-migration check and a dependency vulnerability scan. Protect `main` so they must pass.
@@ -278,6 +278,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Migrations run as a separate step before the new version starts.
   - Set Azure budget alerts at a very low amount. **Alerts warn you; they don't stop charges.**
   - Connect your domain with a CNAME directly to the app, then check that the free certificate renews while the app sleeps.
+  - Once HTTPS works at your address, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
   - **Done when:** merging to `main` deploys, and you can sign in at your real address.
 
 - [ ] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
@@ -772,3 +773,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-10 | The rebuild moves to a new public repo (0.7), and the Flask version is published as a snapshot (0.6) |
 | 2026-12-10 | Planning files copied into this repo, with details about the old repo removed. Tracking continues here. |
 | 2026-12-10 | 0.3 dropped: no backups of the old databases, because the data is easy to re-enter. 4.8 updated to match. Exit gate 0 passed. |
+| 2026-12-11 | 1.8 gains a step to lengthen HSTS, because 1.6 starts it at an hour |

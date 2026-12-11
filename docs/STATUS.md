@@ -8,12 +8,10 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 - **Phase:** 1, A secure skeleton, live on Azure. Exit gate 0 passed on 2026-12-10.
 - **Phase 0 summary:** all tasks closed. 0.3 (database backups) was dropped by the user's decision; see the roadmap's change log. 0.4 was checked from outside (old site and API don't answer) plus the user's dashboard checks. Gate check: the new repo's history has only its own commits, and `legacy-flask` is on the old repo's GitHub.
-- **Done in Phase 1:** 1.1. Checked 2026-12-10: `runserver` served Django's "install worked" page (HTTP 200); `manage.py check` passes for development, test and production (with fake values); production stops with a message naming every missing variable; `ruff check` passes.
-- **Done:** 1.2. Checked 2026-12-11 by following the README in a fresh clone (with the uncommitted files copied in): Postgres started, `check --database default` passed, 11 tests passed, `runserver` served the welcome page and the admin sign-in page (HTTP 200). Development settings refused a remote database; production settings still load with fake values.
-- **Done:** 1.3. Checked 2026-12-11: 29 tests pass, including two identities on one user and one identity refused for two users; `makemigrations --check` is clean; the development database was empty, then migrated, and `accounts_user` has no email or password column.
-- **Done:** 1.5. Checked 2026-12-11: a test opens every URL signed out and fails if one is public but not on its list (proved by adding a public page, which it named); suspending someone takes effect on their next request; 75 tests pass.
-- **In progress:** 1.4. Sign-in with Google works on the user's PC (user reported, 2026-12-11). Checked from this side: one user with one Google identity, a signed-in session with Auth0's `sid` and no token stored, Auth0's page offers only Google and no password, 65 tests pass. Sign-out works with no extra page (user reported). The admin used Django's password form; it now uses our sign-in and sign-out (tests pass, and the redirects to Auth0 were checked on a running server; the user reported it works). Returning to the requested page works with real Auth0 for the admin (user reported); for a new person it's covered by a test. **Left before ticking:** Microsoft and the production Auth0 application.
-- **Branch:** `1.5-deny-by-default`. It contains `1.2-local-development`, `1.3-users` and `1.4-sign-in`, so one pull request from it into `main` covers all four. Check `git status` and the remote for what's pushed and merged.
+- **Done in Phase 1:** 1.1, 1.2, 1.3 and 1.5, each checked against its "Done when" (details are in this file's Git history).
+- **Done:** 1.6. Checked 2026-12-11: `check --deploy` is clean with production settings and invented values, with three warnings silenced on purpose (reasons are in `production.py`); 84 tests pass; in a real browser, injected inline and outside scripts were blocked, the admin worked with no violations, and Sign out reached Auth0. HTTPS itself can't be checked until 1.8.
+- **In progress:** 1.4. Sign-in with Google works on the user's PC (user reported, 2026-12-11). Checked from this side: one user with one Google identity, a signed-in session with Auth0's `sid` and no token stored, Auth0's page offers only Google and no password, 65 tests pass. Sign-out works with no extra page (user reported). The admin used Django's password form; it now uses our sign-in and sign-out (tests pass, and the redirects to Auth0 were checked on a running server; the user reported it works). Returning to the requested page works with real Auth0 (user reported). **Left before ticking:** Microsoft and the production Auth0 application.
+- **Branch:** `1.6-browser-protections`, on top of `1.5-deny-by-default`. 1.2 to 1.5 are pushed but weren't merged into `main` when checked on 2026-12-11; one pull request from `1.5-deny-by-default` covers all four.
 
 ## What exists
 
@@ -28,14 +26,14 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions.
 - Private by default: `LoginRequiredMiddleware`, with `@login_not_required` on public views and the approved list in `tests/test_private_by_default.py`. `SuspendedUserMiddleware` shows suspended people one page. `REST_FRAMEWORK` in `base.py` already requires sign-in, but **REST Framework isn't installed yet**, so test that setting when it is.
 - The first migration has been run on the development database. Never edit `0001_initial.py` once it's committed; add new migrations.
-- `check --deploy` still warns about HSTS, the HTTPS redirect and secure cookies. Those are task 1.6.
+- Browser protections: `config/csp.py` builds the Content Security Policy for every environment (no inline or outside scripts or styles, so use files in `static/`). HTTPS, HSTS and `__Host-` cookies are in `production.py` only.
 
 ## Next step
 
-**Task 1.6: browser protections.** Read roadmap 1.6 and "Reference: security rules". Start a new branch from `main` once the pull request is merged, or from `1.5-deny-by-default` if it isn't.
-- In production settings: secure cookies, HTTPS redirect, HSTS (start with a short time, because browsers remember it), and `SECURE_PROXY_SSL_HEADER` for Azure's proxy.
-- Content Security Policy, using Django's built-in support: scripts only from our own site, none inline, no framing. Check that sign-out still works, because `form-action` can block its redirect to Auth0, and that the admin still works.
-- **Done when:** `manage.py check --deploy` is clean with production settings.
+**Task 1.7: tests on every pull request.** Read roadmap 1.7.
+- A GitHub Actions workflow on pull requests and `main`: `ruff check`, `ruff format --check`, `makemigrations --check`, and `pytest` against a Postgres 18 service with `DATABASE_URL` set to localhost. Add a dependency vulnerability scan. Give it read-only permissions and no secrets, and pin actions to commit IDs.
+- The user then protects `main` on GitHub so these must pass.
+- **Done when:** a pull request shows the checks, and a failing one can't be merged.
 
 ## Waiting on the user
 
@@ -46,7 +44,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 ## Watch for
 
 - **Auth0 custom domain:** decide before real people sign up. It changes the issuer, which every `Identity` is stored against. It's free but needs a card for verification.
-- **In 1.8:** behind Azure's proxy, Django must be told the request was HTTPS (`SECURE_PROXY_SSL_HEADER`), or the sign-in callback address will start with `http://` and Auth0 will refuse it.
+- **In 1.8:** `SECURE_PROXY_SSL_HEADER` is set. Microsoft's docs say Container Apps overwrites `X-Forwarded-Proto`, which makes that safe (read 2026-12-11); check again before using any other host. Default health probes are TCP, so they aren't affected by the HTTPS redirect. An HTTP probe would be.
 - **When the Oracle instance is restarted** for the user's other projects, the old API may start with it. Before or right after restarting, disable the old API's services so they can't start on boot. The old custom domains are gone, but the server's IP would still expose the old app.
 - Why Oracle stopped is still unknown, and the user has lost dashboard access for now. Find out before choosing Oracle as the fallback host.
 
@@ -76,7 +74,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 Newest first, 5 at most.
 
-- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both. Built sign-in for 1.4 (Google works), connected the admin to it, and ticked 1.5.
+- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both. Built sign-in for 1.4 (Google works), connected the admin to it, and ticked 1.5 and 1.6.
 - **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
 - **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
 - **2026-12-10 (2):** Published the Flask snapshot and ticked 0.6. Created this repo, copied in the plan with details about the old repo removed, and pushed the first commit.

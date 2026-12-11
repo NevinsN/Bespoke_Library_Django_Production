@@ -4,6 +4,7 @@ import os
 
 from dotenv import load_dotenv
 
+from config.csp import content_security_policy
 from config.database import local_database_from_env
 
 from .base import *  # noqa: F403
@@ -27,3 +28,5 @@ DATABASES = {"default": local_database_from_env()}
 OIDC_ISSUER = os.environ.get("OIDC_ISSUER", "").strip()
 OIDC_CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "").strip()
 OIDC_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "").strip()
+
+SECURE_CSP = content_security_policy(OIDC_ISSUER)

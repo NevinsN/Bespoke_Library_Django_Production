@@ -10,6 +10,7 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 
+from config.csp import content_security_policy
 from config.database import database_from_url
 
 from .base import *  # noqa: F403
@@ -54,3 +55,33 @@ DATABASES = {
         "OPTIONS": {"sslmode": "require"},
     }
 }
+
+SECURE_CSP = content_security_policy(OIDC_ISSUER)
+
+# HTTPS only. The host's proxy handles HTTPS and passes requests on over HTTP, so
+# Django reads this header to learn how the visitor connected. That's only safe
+# if the proxy overwrites whatever a visitor sends. Azure Container Apps does.
+# Check this again before moving to another host.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = True
+
+# HSTS: browsers remember to use only HTTPS here, for this many seconds. It can't
+# be undone early, so it starts at an hour. Task 1.8 raises it to a year.
+SECURE_HSTS_SECONDS = 60 * 60
+
+# Cookies are sent only over HTTPS. Browsers also refuse a "__Host-" cookie that
+# was set by another subdomain, so a neighbouring site can't plant one here.
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_NAME = "__Host-sessionid"
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_NAME = "__Host-csrftoken"
+
+# These two warnings ask for HSTS to cover every subdomain, and for the domain to
+# be built into browsers as HTTPS-only. Both could break other sites on the same
+# domain, so they stay off until the domain is chosen (task 1.8).
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# Nothing sends email yet (task 5.10). With no mailer, trying to is an error
+# instead of a message that quietly disappears. W001 warns about exactly that.
+MAILERS = {}
+SILENCED_SYSTEM_CHECKS += ["mail.W001"]

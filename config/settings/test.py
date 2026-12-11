@@ -5,6 +5,7 @@
 
 from dotenv import load_dotenv
 
+from config.csp import content_security_policy
 from config.database import local_database_from_env
 
 from .base import *  # noqa: F403
@@ -26,3 +27,5 @@ DATABASES = {"default": local_database_from_env()}
 OIDC_ISSUER = "https://login.example.com/"
 OIDC_CLIENT_ID = "test-client"
 OIDC_CLIENT_SECRET = "test-only-secret"  # noqa: S105
+
+SECURE_CSP = content_security_policy(OIDC_ISSUER)
