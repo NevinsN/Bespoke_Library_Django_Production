@@ -46,6 +46,9 @@ With the database running:
 | `uv run python manage.py check --database default` | Settings are valid and Django can reach the database |
 | `uv run pytest` | The automated tests, in a temporary database that's deleted afterwards |
 | `uv run ruff check .` | Code style and common mistakes |
+| `uv run ruff format .` | Fixes the code's layout |
+
+GitHub runs these on every pull request, and also checks for missing migrations and for packages with known vulnerabilities. See [.github/workflows/checks.yml](.github/workflows/checks.yml).
 
 ## The local database
 

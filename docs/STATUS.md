@@ -11,7 +11,8 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Done in Phase 1:** 1.1, 1.2, 1.3 and 1.5, each checked against its "Done when" (details are in this file's Git history).
 - **Done:** 1.6. Checked 2026-12-11: `check --deploy` is clean with production settings and invented values, with three warnings silenced on purpose (reasons are in `production.py`); 84 tests pass; in a real browser, injected inline and outside scripts were blocked, the admin worked with no violations, and Sign out reached Auth0. HTTPS itself can't be checked until 1.8.
 - **In progress:** 1.4. Sign-in with Google works on the user's PC (user reported, 2026-12-11). Checked from this side: one user with one Google identity, a signed-in session with Auth0's `sid` and no token stored, Auth0's page offers only Google and no password, 65 tests pass. Sign-out works with no extra page (user reported). The admin used Django's password form; it now uses our sign-in and sign-out (tests pass, and the redirects to Auth0 were checked on a running server; the user reported it works). Returning to the requested page works with real Auth0 (user reported). **Left before ticking:** Microsoft and the production Auth0 application.
-- **Branch:** `1.6-browser-protections`, on top of `1.5-deny-by-default`. 1.2 to 1.5 are pushed but weren't merged into `main` when checked on 2026-12-11; one pull request from `1.5-deny-by-default` covers all four.
+- **In progress:** 1.7. `.github/workflows/checks.yml` is written and valid. Its steps pass in a clean Linux container, and each one failed when given a deliberate mistake (2026-12-11). **Not run on GitHub yet**, and `main` isn't protected.
+- **Branch:** `1.7-tests-on-pull-requests`, on top of `1.6-browser-protections`. 1.2 to 1.6 are pushed but weren't merged into `main` when checked on 2026-12-11. One pull request from the 1.7 branch covers them all.
 
 ## What exists
 
@@ -30,16 +31,18 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-**Task 1.7: tests on every pull request.** Read roadmap 1.7.
-- A GitHub Actions workflow on pull requests and `main`: `ruff check`, `ruff format --check`, `makemigrations --check`, and `pytest` against a Postgres 18 service with `DATABASE_URL` set to localhost. Add a dependency vulnerability scan. Give it read-only permissions and no secrets, and pin actions to commit IDs.
-- The user then protects `main` on GitHub so these must pass.
-- **Done when:** a pull request shows the checks, and a failing one can't be merged.
+**Finish task 1.7.** The branch `1.7-tests-on-pull-requests` is pushed.
+1. The user opens a pull request from it into `main`. Both checks should pass: "Lint and tests" and "Dependency vulnerabilities".
+2. They merge it, then protect `main` (Settings > Rules > Rulesets): require a pull request with 0 approvals, require both checks, block force pushes.
+3. Prove it with a throwaway pull request that has a failing test: GitHub must refuse the merge. Close it, then tick 1.7.
+
+Then 1.8, deploy. It's size L, so split it up first, and it needs the user's Azure and Neon accounts.
 
 ## Waiting on the user
 
 - [ ] Reset their local accounts if they want to (`manage.py flush`), then sign in with the right Google account and run `set_role` again.
 - [ ] `docs/SIGN_IN_SETUP.md` step 5 (Microsoft), which needs an Azure account with a subscription, and the production Auth0 application.
-- [ ] Open and merge a pull request from `1.5-deny-by-default` into `main` on GitHub.
+- [ ] Open the pull request from `1.7-tests-on-pull-requests`, merge it once both checks pass, and protect `main` (see Next step).
 
 ## Watch for
 
