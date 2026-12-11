@@ -272,14 +272,14 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [ ] **1.8 Deploy (L).** Split into five parts. Tick this when all five are done.
   - **Done when:** merging to `main` deploys, and you can sign in at your real address.
 
-- [ ] **1.8a The container (M).** Needs no accounts.
+- [x] **1.8a The container (M).** Needs no accounts.
   - Write a `Dockerfile` that builds static files and runs as a non-root user, with a production web server and WhiteNoise.
   - Connect to the database with `sslmode=verify-full`, which Neon recommends. The current `require` encrypts but doesn't check who is at the other end.
   - Build the image in the pull request checks, so a broken one can't be merged.
   - **Done when:** the image runs on your PC with production settings, and serves the home page and the admin's styles.
 
-- [ ] **1.8b The database (S).**
-  - Region: central US, because readers are across the US (owner, 2026-12-11). Proposed pair: Neon in AWS `us-east-2` (Ohio), its most central US region, and Azure North Central US (Illinois), which is close to it. Before creating anything, check that Azure offers Container Apps there on the owner's subscription. If not, use Central US (Iowa). Neon's region can't be changed later.
+- [x] **1.8b The database (S).**
+  - Region: west US, which is closer to the owner (owner, 2026-12-11; this replaces central US). Neon in AWS `us-west-2` (Oregon) and Azure West US 2 (Washington), which are close to each other. Readers elsewhere in the US add only one cross-country round trip per request, while app and database stay near each other. Before creating the Container App, check that Azure offers Container Apps in West US 2 on the owner's subscription; if not, use West US 3 (Arizona). Neon's region can't be changed later.
   - Create the Neon project on Postgres 18. Make a limited role for the app with SQL, because roles made in Neon's console get administrator rights.
   - The app uses the limited role. Migrations use the owner role and the direct address, not the pooled one.
   - **Done when:** migrations run, and a test shows the app's role can't change a table.
@@ -799,3 +799,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-11 | 1.8 gains a step to lengthen HSTS, because 1.6 starts it at an hour |
 | 2026-12-11 | 1.8 split into 1.8a to 1.8e, after rereading Azure's and Neon's docs. Adds stricter database TLS. |
 | 2026-12-11 | Hosting region set to central US (1.8b) |
+| 2026-12-11 | Hosting region moved to west US: Neon Oregon, Azure West US 2 (1.8b). Closer to the owner. |
