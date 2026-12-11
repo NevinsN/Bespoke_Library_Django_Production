@@ -13,4 +13,4 @@ def test_database_is_postgres_18():
 
 @pytest.mark.django_db
 def test_a_page_loads(client):
-    assert client.get("/admin/login/").status_code == 200
+    assert client.get("/").status_code == 200

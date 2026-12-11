@@ -1,6 +1,6 @@
 # Bespoke Library
 
-A private beta-reading platform for novelists, built with Django and React. It's at an early stage: the project runs, but there are no library pages yet. The plan is in [docs/LAUNCH_ROADMAP.md](docs/LAUNCH_ROADMAP.md).
+A private beta-reading platform for novelists, built with Django and React. It's at an early stage: you can sign in, but there are no library pages yet. The plan is in [docs/LAUNCH_ROADMAP.md](docs/LAUNCH_ROADMAP.md).
 
 ## Run it on your computer
 
@@ -25,11 +25,11 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-Open <http://localhost:8000>. You should see Django's "The install worked successfully!" page. Press Ctrl+C to stop the site.
+Open <http://localhost:8000>. You should see the Bespoke Library home page. Press Ctrl+C to stop the site.
 
 `migrate` creates or updates the database tables, and does nothing if they're already up to date.
 
-You can't sign in yet, including at `/admin/`. That arrives in task 1.4. Nobody has a password on this site, so Django's `createsuperuser` command doesn't work here. To make an existing user an admin or author:
+To sign in, first follow [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md). Nobody has a password on this site, so Django's `createsuperuser` command doesn't work here. Sign in, then make yourself an admin (which opens `/admin/`) or author:
 
 ```
 uv run python manage.py set_role <username> --admin --author

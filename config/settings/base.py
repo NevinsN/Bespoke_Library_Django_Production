@@ -17,7 +17,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.apps.BespokeAdminConfig",  # django.contrib.admin, with our sign-in
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -41,7 +41,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -64,6 +64,9 @@ AUTH_USER_MODEL = "accounts.User"
 
 # Replaces Django's default, which signs people in with a password.
 AUTHENTICATION_BACKENDS = ["accounts.backends.SessionBackend"]
+
+# Where Django sends people who need to sign in.
+LOGIN_URL = "sign_in"
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

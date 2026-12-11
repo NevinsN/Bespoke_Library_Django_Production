@@ -21,3 +21,8 @@ load_dotenv(BASE_DIR / ".env")  # noqa: F405
 # The same Postgres as development. Tests never touch your development data:
 # Django creates a separate "test_bespoke" database and deletes it afterwards.
 DATABASES = {"default": local_database_from_env()}
+
+# An invented login provider. tests/test_sign_in.py plays its part.
+OIDC_ISSUER = "https://login.example.com/"
+OIDC_CLIENT_ID = "test-client"
+OIDC_CLIENT_SECRET = "test-only-secret"  # noqa: S105

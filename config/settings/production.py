@@ -19,6 +19,9 @@ REQUIRED_SETTINGS = [
     "ALLOWED_HOSTS",
     "CSRF_TRUSTED_ORIGINS",
     "DATABASE_URL",
+    "OIDC_ISSUER",
+    "OIDC_CLIENT_ID",
+    "OIDC_CLIENT_SECRET",
 ]
 
 _missing = [name for name in REQUIRED_SETTINGS if not os.environ.get(name, "").strip()]
@@ -40,6 +43,9 @@ DEBUG = False
 SECRET_KEY = os.environ["SECRET_KEY"]
 ALLOWED_HOSTS = _split_list(os.environ["ALLOWED_HOSTS"])
 CSRF_TRUSTED_ORIGINS = _split_list(os.environ["CSRF_TRUSTED_ORIGINS"])
+OIDC_ISSUER = os.environ["OIDC_ISSUER"].strip()
+OIDC_CLIENT_ID = os.environ["OIDC_CLIENT_ID"].strip()
+OIDC_CLIENT_SECRET = os.environ["OIDC_CLIENT_SECRET"].strip()
 DATABASES = {
     "default": {
         **database_from_url(os.environ["DATABASE_URL"]),

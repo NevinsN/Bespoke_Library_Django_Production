@@ -1,5 +1,7 @@
 """Settings for running the app on your own PC. ``manage.py`` uses these by default."""
 
+import os
+
 from dotenv import load_dotenv
 
 from config.database import local_database_from_env
@@ -19,3 +21,9 @@ load_dotenv(BASE_DIR / ".env")  # noqa: F405
 
 # Postgres in Docker. This stops with an error if the database isn't local.
 DATABASES = {"default": local_database_from_env()}
+
+# The development application in Auth0. The site runs without these, but nobody
+# can sign in. See docs/SIGN_IN_SETUP.md.
+OIDC_ISSUER = os.environ.get("OIDC_ISSUER", "").strip()
+OIDC_CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "").strip()
+OIDC_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "").strip()

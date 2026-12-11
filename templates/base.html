@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bespoke Library{% endblock %}</title>
+</head>
+<body>
+  <header>
+    <a href="{% url 'home' %}">Bespoke Library</a>
+    {% if user.is_authenticated %}
+      <span>Signed in as {{ user.username }}</span>
+      <form method="post" action="{% url 'sign_out' %}">
+        {% csrf_token %}
+        <button type="submit">Sign out</button>
+      </form>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

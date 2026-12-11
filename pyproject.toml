@@ -3,8 +3,10 @@ name = "bespoke-library"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "authlib>=1.9.11,<1.10",
     "django>=6.1,<6.2",
     "psycopg[binary]>=3.2",
+    "requests>=2.32",
 ]
 
 [dependency-groups]

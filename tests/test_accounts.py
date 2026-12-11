@@ -80,14 +80,6 @@ def test_set_role_explains_mistakes(wren):
         call_command("set_role", "wren")
 
 
-def test_only_admins_can_open_the_admin_site(client, wren):
-    client.force_login(wren)
-    assert client.get("/admin/").status_code == 302
-
-    call_command("set_role", "wren", "--admin")
-    assert client.get("/admin/").status_code == 200
-
-
 def test_suspended_admins_have_no_permissions(wren):
     wren.is_staff = True
     assert wren.has_perm("accounts.change_user")

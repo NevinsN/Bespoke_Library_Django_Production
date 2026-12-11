@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if user.is_authenticated %}
+    <h1>Hello, {{ user.username }}</h1>
+    <p>There's nothing to read yet.</p>
+  {% else %}
+    <h1>Bespoke Library</h1>
+    <p>A private place for novelists to share unfinished work with chosen readers.</p>
+    <p><a href="{% url 'sign_in' %}">Sign in</a></p>
+  {% endif %}
+{% endblock %}
