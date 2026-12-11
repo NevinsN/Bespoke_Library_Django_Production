@@ -286,6 +286,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 - [ ] **1.8c Azure by hand, once (M).**
   - **Before creating anything else,** set budget alerts at a very low amount. **Alerts warn you; they don't stop charges.**
+  - Publish the image to GitHub's registry (ghcr.io) and make the package public (owner, 2026-12-11). Azure can't run an image that's only on your PC.
   - Create the Container App with ¼ CPU, 0.5 GB memory, and **minimum 0 and maximum 1 replica**.
   - Raise the idle timer to **30 minutes**. The default of 5 would put the app to sleep while someone reads a chapter. Microsoft's scaling page gives the default but not how to change it, so confirm this first.
   - Don't save logs to Log Analytics until its cost is checked. The live log stream works without it.
@@ -293,7 +294,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 - [ ] **1.8d Deploy on merge (M).**
   - GitHub signs in to Azure through Entra workload identity, so no Azure password is stored.
-  - Use a container registry that's free for this repo. Azure's own registry may not be.
+  - Registry: done early, in 1.8c. `publish-image.yml` pushes each merge to `main` to ghcr.io, public, so Azure pulls it without a password. Azure's own registry costs money.
   - Migrations run as a separate step before the new version starts.
   - **Done when:** merging to `main` deploys, and a failed migration leaves the old version running.
 
@@ -800,3 +801,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-11 | 1.8 split into 1.8a to 1.8e, after rereading Azure's and Neon's docs. Adds stricter database TLS. |
 | 2026-12-11 | Hosting region set to central US (1.8b) |
 | 2026-12-11 | Hosting region moved to west US: Neon Oregon, Azure West US 2 (1.8b). Closer to the owner. |
+| 2026-12-11 | Container registry chosen: public ghcr.io, published on each merge to `main`. Moved from 1.8d to 1.8c, because Azure needs the image first. |

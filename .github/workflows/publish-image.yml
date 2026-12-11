@@ -1,0 +1,58 @@
+# Publishes the container image to GitHub's registry (ghcr.io) after each merge to main.
+# Azure downloads it from there. The package is public, so Azure needs no password,
+# and this workflow signs in with a key GitHub makes for each run, so none is stored.
+# Each image is tagged with its commit, and the newest also with "main".
+name: Publish image
+
+on:
+  push:
+    branches: [main]
+  # Lets you rerun it from the Actions tab. It still publishes only from main.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two merges close together publish one after the other, never at once.
+concurrency:
+  group: publish-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only this job may write to the registry.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the image
+        # Registry names must be lowercase, and the owner's name has capitals.
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bespoke-library" >> "$GITHUB_ENV"
+      - name: Build the image
+        # The source label links the package to this repo on GitHub.
+        run: >-
+          docker build
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:main" .
+      - name: Start it like the live site and check that it works
+        run: bash scripts/check-container.sh "$IMAGE:$GITHUB_SHA"
+      - name: Sign in to ghcr.io with this run's temporary key
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Publish
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:main"
+          echo "Published $IMAGE:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign out
+        if: always()
+        run: docker logout ghcr.io
