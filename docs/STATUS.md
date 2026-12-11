@@ -2,36 +2,42 @@
 
 Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_ROADMAP.md](LAUNCH_ROADMAP.md).
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ## Now
 
 - **Phase:** 1, A secure skeleton, live on Azure. Exit gate 0 passed on 2026-12-10.
 - **Phase 0 summary:** all tasks closed. 0.3 (database backups) was dropped by the user's decision; see the roadmap's change log. 0.4 was checked from outside (old site and API don't answer) plus the user's dashboard checks. Gate check: the new repo's history has only its own commits, and `legacy-flask` is on the old repo's GitHub.
 - **Done in Phase 1:** 1.1. Checked 2026-12-10: `runserver` served Django's "install worked" page (HTTP 200); `manage.py check` passes for development, test and production (with fake values); production stops with a message naming every missing variable; `ruff check` passes.
-- **In progress:** nothing. 1.1 is committed and pushed on branch `1.1-start-project`, not yet merged into `main`.
-- **Branch:** `1.1-start-project`.
+- **Done:** 1.2. Checked 2026-12-11 by following the README in a fresh clone (with the uncommitted files copied in): Postgres started, `check --database default` passed, 11 tests passed, `runserver` served the welcome page and the admin sign-in page (HTTP 200). Development settings refused a remote database; production settings still load with fake values.
+- **Done:** 1.3. Checked 2026-12-11: 29 tests pass, including two identities on one user and one identity refused for two users; `makemigrations --check` is clean; the development database was empty, then migrated, and `accounts_user` has no email or password column.
+- **In progress:** nothing. 1.1 is merged into `main`. 1.2 and 1.3 are committed on their own branches, not pushed.
+- **Branch:** `1.3-users`, which builds on `1.2-local-development`.
 
 ## What exists
 
 - `uv` manages Python 3.12 and dependencies (`pyproject.toml`, `uv.lock`). Run things with `uv run ...`; on this PC `uv` is installed as a Python module, so use `python -m uv run ...` if `uv` isn't on PATH.
-- Packages: Django 6.1, `psycopg` 3 (added early so production settings load), `ruff` (dev only, with security checks on).
-- `config/settings/`: `base`, `development` (default for `manage.py`, SQLite for now), `test`, `production` (default for `wsgi.py` and `asgi.py`).
-- **No migrations have been run, on purpose.** The custom user model (1.3) must exist first.
+- Packages: Django 6.1, `psycopg` 3 (added early so production settings load), `ruff` (with security checks on), `pytest`, `pytest-django` and `python-dotenv` (dev only).
+- `config/settings/`: `base`, `development` (default for `manage.py`), `test` (used by `pytest`), `production` (default for `wsgi.py` and `asgi.py`).
+- `docker-compose.yml`: Postgres 18 (Neon's default for new projects, checked in its docs 2026-12-11) on `127.0.0.1:5433`, because another program on this PC uses 5432.
+- `config/database.py` reads `DATABASE_URL` and refuses non-local hosts in development and tests. `.env` is needed locally; copy `.env.example`.
+- `README.md` has the setup steps. `tests/` covers the database guard, accounts and that a page loads.
+- `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions. Suspended admins lose their permissions, but blocking suspended users from every page is 1.5.
+- The first migration has been run on the development database. Never edit `0001_initial.py` once it's committed; add new migrations.
 - `check --deploy` still warns about HSTS, the HTTPS redirect and secure cookies. Those are task 1.6.
 
 ## Next step
 
-**Task 1.2: local development.** Read roadmap 1.2. Docker 29.8 is installed.
-- `docker-compose.yml` with Postgres on Neon's current major version (check Neon's docs for it). Point development and test settings at it, and drop SQLite.
-- Commit `.env.example` with fake values. Development settings must refuse a database that looks like production (for example, any host that isn't local).
-- Write a README for this app (there's none yet) that gets a fresh clone running.
-- **Still no `migrate`** until 1.3. Check 1.2 with `manage.py check --database default` instead.
-- **Done when:** a fresh clone runs by following the README.
+**Task 1.4: sign-in.** Read roadmap 1.4 and "Reference: security rules". It needs the user to create things outside the repo first, so start by giving them steps for:
+- A free Auth0 account with separate development and production applications (check the current free limits), and username-and-password sign-in turned off.
+- Their own Google and Microsoft sign-in keys, entered in Auth0. The user enters all secrets themselves, in Auth0 and in `.env`.
+
+Then build it with Authlib. A `User` can't exist without a username, so keep a new person's verified identity in the session until they choose one, then create the `User` and `Identity` together. Reserved usernames are part of 1.4.
+- **Done when:** a new person can open a link, sign in, choose a username and land on that page.
 
 ## Waiting on the user
 
-- [ ] Merge `1.1-start-project` into `main` (a pull request on GitHub, or ask Claude to merge locally), or keep building 1.2 on top of it
+- [ ] Say when to push 1.2 and 1.3.
 
 ## Watch for
 
@@ -56,12 +62,14 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Known problems
 
+- Tools the user needs must be installed from their own terminal. Anything Claude installs into AppData from inside the desktop app is visible only to the app. This happened with `uv`; the user then installed it themselves and reported the tests pass in their terminal (2026-12-11).
 - `gh` (GitHub's command-line tool) wasn't installed when checked, so the user creates repos and changes GitHub settings on github.com.
 
 ## Recent sessions
 
 Newest first, 5 at most.
 
+- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3.
 - **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
 - **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
 - **2026-12-10 (2):** Published the Flask snapshot and ticked 0.6. Created this repo, copied in the plan with details about the old repo removed, and pushed the first commit.

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -58,14 +59,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 # IDs appear in URLs use UUIDs instead (see the roadmap's data model).
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Password validators are kept until task 1.3 decides how admins sign in.
-# The app itself never stores passwords.
-AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
-]
+# Our own user model, instead of Django's, which has an email and a password.
+AUTH_USER_MODEL = "accounts.User"
+
+# Replaces Django's default, which signs people in with a password.
+AUTHENTICATION_BACKENDS = ["accounts.backends.SessionBackend"]
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

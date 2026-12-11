@@ -21,12 +21,21 @@ uv sync
 
 ```
 docker compose up -d --wait
+uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
 Open <http://localhost:8000>. You should see Django's "The install worked successfully!" page. Press Ctrl+C to stop the site.
 
-`runserver` warns about unapplied migrations. **Don't run `migrate` yet**: the custom user model (task 1.3) has to exist first.
+`migrate` creates or updates the database tables, and does nothing if they're already up to date.
+
+You can't sign in yet, including at `/admin/`. That arrives in task 1.4. Nobody has a password on this site, so Django's `createsuperuser` command doesn't work here. To make an existing user an admin or author:
+
+```
+uv run python manage.py set_role <username> --admin --author
+```
+
+`--no-admin` and `--no-author` take it away again.
 
 ## Check that everything works
 

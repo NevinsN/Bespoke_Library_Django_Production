@@ -242,7 +242,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Rewrite the README, which describes a different app.
   - **Done when:** a fresh clone runs by following the README.
 
-- [ ] **1.3 Users (M).** Do this **before the first migration**.
+- [x] **1.3 Users (M).** Do this **before the first migration**.
   - Build the custom `User` and the `Identity` table from the [data model](#reference-data-model).
   - No passwords are stored and no email field exists.
   - Add a management command to make a user an admin or author.
