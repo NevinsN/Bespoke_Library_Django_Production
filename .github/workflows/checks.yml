@@ -1,0 +1,79 @@
+# Runs on every pull request into main, and on main after a merge.
+# GitHub is set to refuse a merge unless both jobs pass, so if you rename a job,
+# update the rule for main in the repo's settings too.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The jobs can read the code and nothing else. They use no secrets, because
+# anyone can open a pull request on a public repo.
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the older run.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.13.14"
+
+# Actions are pinned to exact commits, because a version tag can be moved to
+# different code later. The comment says which version each commit is.
+jobs:
+  tests:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        # The same major version as docker-compose.yml and Neon.
+        image: postgres:18
+        env:
+          POSTGRES_USER: bespoke
+          POSTGRES_PASSWORD: local-only-password
+          POSTGRES_DB: bespoke
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U bespoke -d bespoke"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://bespoke:local-only-password@127.0.0.1:5432/bespoke
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install exactly what uv.lock says
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Formatting
+        run: uv run ruff format --check .
+      - name: Every model change has a migration
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: uv run pytest
+
+  vulnerabilities:
+    name: Dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Compare uv.lock with known vulnerabilities
+        # "uv audit" is marked experimental, so UV_VERSION above keeps it from changing.
+        run: uv audit --locked --preview-features audit-command

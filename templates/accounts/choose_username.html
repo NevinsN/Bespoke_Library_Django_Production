@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Choose a username - Bespoke Library{% endblock %}
+
+{% block content %}
+  <h1>Choose a username</h1>
+  <p>This is the name other people here will see. It doesn't have to be your real one.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Continue</button>
+  </form>
+{% endblock %}
