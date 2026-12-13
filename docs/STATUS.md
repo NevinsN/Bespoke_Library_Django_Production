@@ -2,15 +2,16 @@
 
 Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_ROADMAP.md](LAUNCH_ROADMAP.md).
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-13
 
 ## Now
 
 - **Phase:** 1, A secure skeleton, live on Azure. Phase 0 closed on 2026-12-10 (0.3, backups, dropped by the user).
-- **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8a and 1.8b, each checked against its "Done when" (how is in this file's Git history).
+- **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8a, 1.8b and 1.8c, each checked against its "Done when" (how is in this file's Git history).
 - **In progress:** 1.4. Google sign-in, sign-out, the admin and returning to the requested page all work with real Auth0 on the user's PC (user reported, 2026-12-11). No token is stored, and Auth0 offers no password option (checked). **Left before ticking:** Microsoft and the production Auth0 application, both planned for 1.8e.
-- **In progress:** 1.8c, Azure by hand. Done so far: a monthly budget with email alerts; the image published publicly on ghcr.io by `publish-image.yml`; the Container App `bespoke-library` created in West US 2 without its secrets (part 1). Part 2 was stopped at its step 2, adding secrets. The user said only that they "got to step 2", so it's **unknown whether any secrets were added**. The subscription is a "Microsoft Azure Plan" (pay-as-you-go), which has no spending limit, so charges would be real.
-- **Branch:** `1.8c-container-app`, from `main` (which has 1.2 to 1.8b and `publish-image.yml`, merged as pull request 6). It holds only STATUS updates, committed and pushed 2026-12-11.
+- **1.8c ticked 2026-12-13.** Checked from here: the home page loads at Azure's address, HTTP redirects to HTTPS, `/admin/` redirects to the admin login, the admin's CSS loads with an immutable cache header, and after 11 idle minutes the first request took 23.5 s and the next 0.4 s (it slept and woke). The idle timer moved to 1.8d (user's decision). **Not yet checked:** whether the live app can reach Neon; nothing checked so far touches the database.
+- **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
+- **Branch:** `1.8c-container-app`, from `main`. It holds only STATUS and roadmap updates. Not committed since 2026-12-11.
 
 ## What exists
 
@@ -31,15 +32,15 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-**Finish 1.8c, part 2** (roadmap 1.8c). The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2. Address: `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. Last checked 2026-12-11: HTTP redirects to HTTPS, and HTTPS timed out because the app can't start without secrets. Part 1 set image `ghcr.io/nevinsn/bespoke-library:main` (public, no sign-in), ¼ CPU, 0.5 Gi, "Don't save logs", ingress on port 8000 with insecure connections refused, and `ALLOWED_HOSTS=localhost`, `CSRF_TRUSTED_ORIGINS=https://localhost`, `OIDC_ISSUER=https://login.example.com/`, `OIDC_CLIENT_ID=set-in-1.8e`.
+**Merge the 1.8c branch, then start 1.8d, deploy on merge** (roadmap 1.8d). First, with the user's go-ahead, commit the STATUS and roadmap changes on `1.8c-container-app`, push, and open a pull request into `main`. After it's merged, branch `1.8d-deploy` from `main`.
 
-First ask the user to look at **Settings > Secrets** and say which of these exist. Then continue with the rest:
-1. The user makes a `SECRET_KEY` in their own terminal: `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Claude must never see it.
-2. Container Apps secrets: `secret-key` (that value), `database-url` (the whole `DATABASE_URL` value from `.env.neon-app`, which is `bespoke_app` on the direct address) and `oidc-client-secret` (`set-in-1.8e`).
-3. **Application > Containers > Edit and deploy**, container `bespoke-library`, environment variables: set `ALLOWED_HOSTS` to the address's host, and `CSRF_TRUSTED_ORIGINS` to `https://` plus the host. Add `SECRET_KEY`, `DATABASE_URL` and `OIDC_CLIENT_SECRET`, each set to "Reference a secret".
-4. **Scale** tab: minimum 0, maximum 1 replicas. Then **Create**.
-5. Check from here: the home page loads and the admin's styles load (as in `scripts/check-container.sh`), then that the app goes to sleep when idle (1.8c's "Done when").
-6. Idle timer: Microsoft's scaling page (read 2026-12-11) gives a 300-second cool-down but no way to change it. Find out how, or record that it can't be changed, before promising 30 minutes.
+The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, at `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. It runs `ghcr.io/nevinsn/bespoke-library:main` with ¼ CPU, 0.5 Gi, "Don't save logs", ingress on port 8000 (HTTPS only), scale 0 to 1. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct address) and `oidc-client-secret` (placeholder), referenced as `SECRET_KEY`, `DATABASE_URL` and `OIDC_CLIENT_SECRET`. `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` are set to that address. `OIDC_ISSUER` and `OIDC_CLIENT_ID` are placeholders.
+
+1.8d needs:
+1. GitHub signs in to Azure through Entra workload identity (a federated credential, so there's no password). The user creates it in the portal; plan the exact steps first, and limit it to this resource group.
+2. A migration step that runs before the new version starts. A failed migration must leave the old version running.
+3. The idle timer: `template.scale.cooldownPeriod` (seconds, default 300; Microsoft's ARM/Bicep reference for `Microsoft.App/containerApps`). The portal doesn't offer it. Check the cost against the free grant before setting 1800.
+4. Prove the live app can reach Neon. Migrations running from the deploy would do it.
 
 OIDC values stay placeholders until 1.8e, so sign-in won't work on Azure yet. The app uses Neon's direct address. If it ever uses the pooled one, set `DISABLE_SERVER_SIDE_CURSORS = True`.
 
@@ -47,9 +48,9 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 ## Waiting on the user
 
-- [ ] Delete the `throwaway-failing-test` branch on GitHub. It must never be merged. The user reported deleting it on 2026-12-11, but `git ls-remote` still listed it afterwards, and `1.7-tests-on-pull-requests` (merged) was gone instead. The merged 1.1 to 1.8b branches can go too.
+- [ ] Optional: delete the merged branches on GitHub (1.1 to 1.8b, and `1.8c-azure`). `throwaway-failing-test` is gone (`git ls-remote`, 2026-12-13).
 - [ ] Optional: `manage.py flush` clears the two local test accounts.
-- [ ] For 1.8c: finish part 2 of the Container App (see Next step), starting by saying which secrets already exist.
+- [ ] Go-ahead to commit, push and open the 1.8c pull request.
 - [ ] For 1.8e: the site's address, whether to use an Auth0 custom domain, Microsoft sign-in (`docs/SIGN_IN_SETUP.md` step 5) and the production Auth0 application.
 
 ## Watch for
@@ -73,7 +74,7 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 | Old Cosmos DB | Not backed up, by decision; to be deleted in 4.8 | User decision, 2026-12-10 |
 | Old Postgres | Not backed up, by decision; may be on the stopped Oracle instance | User decision, 2026-12-10 |
 | Auth0 (development) and Google sign-in | Working; passwords are off | Sign-in reported by user; login page checked 2026-12-11 |
-| New Neon and Azure setup | Neon project in AWS Oregon, Postgres 18, with the limited `bespoke_app` role; migrations applied. Azure: Microsoft Azure Plan, active, Container App `bespoke-library` in West US 2 (part 2, secrets, unfinished), monthly budget with alerts (amount as suggested, $1, assumed); existing items are the old Static Web App (Global) and a shared dashboard (West US 2) | User, 2026-12-11 |
+| New Neon and Azure setup | Neon project in AWS Oregon, Postgres 18, with the limited `bespoke_app` role; migrations applied. Azure: Microsoft Azure Plan, active, Container App `bespoke-library` in West US 2, running with secrets, scale 0 to 1 (home page checked 2026-12-13), monthly budget with alerts (amount as suggested, $1, assumed); existing items are the old Static Web App (Global) and a shared dashboard (West US 2) | User, 2026-12-11 |
 
 ## Known problems
 
@@ -85,8 +86,8 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 Newest first, 5 at most.
 
+- **2026-12-13:** Confirmed `throwaway-failing-test` is gone. User finished the Container App (secrets, environment variables, scale). Checked the live home page, admin styles and sleep from here, and ticked 1.8c. Found the idle-timer setting (`cooldownPeriod`); the user moved it to 1.8d.
 - **2026-12-11 (3):** User merged 1.8b (pull request 5). Set the Azure budget. User approved a public ghcr.io image; added `publish-image.yml`, merged as pull request 6, and checked its first run and an anonymous pull. User created the Container App (part 1). Stopped partway through part 2.
-- **2026-12-11 (2):** User merged pull request 4 and required `Container image` for `main`; both confirmed through GitHub's API. Ticked 1.8a. Started branch `1.8b-database`. User confirmed Azure is active and chose to move the region west (Neon Oregon, Azure West US 2); recorded in the roadmap. User created the Neon project; wrote and tested the app role script, which the user ran on Neon. Added `check_database_role`, ran migrations on Neon, proved `bespoke_app` is limited and ticked 1.8b.
-- **2026-12-11 (1):** Built the local environment and ticked 1.2. Built the user model, ran the first migration locally and ticked 1.3. Committed both. Built sign-in for 1.4 (Google works), connected the admin to it, and ticked 1.5, 1.6 and 1.7. Merged 1.2 to 1.7 into `main` and protected it. Split 1.8, built the container, and chose central US.
+- **2026-12-11 (2):** Ticked 1.8a and 1.8b: required `Container image` for `main`, moved the region west, created Neon with the limited `bespoke_app` role and ran migrations there.
+- **2026-12-11 (1):** Ticked 1.2, 1.3, 1.5, 1.6 and 1.7; built sign-in for 1.4 (Google works); protected `main`; split 1.8 and built the container.
 - **2026-12-10 (4):** Installed `uv`, created the Django project with split settings, and ticked 1.1.
-- **2026-12-10 (3):** Ticked 0.7 and moved tracking here. Ticked 0.4 (checked from outside, plus the user's dashboard checks). User dropped 0.3. Passed exit gate 0.
