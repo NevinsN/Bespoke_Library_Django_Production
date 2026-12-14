@@ -1,19 +1,27 @@
-# Publishes the container image to GitHub's registry (ghcr.io) after each merge to main.
-# Azure downloads it from there. The package is public, so Azure needs no password,
-# and this workflow signs in with a key GitHub makes for each run, so none is stored.
+# After each merge to main: publishes the container image to GitHub's registry
+# (ghcr.io), then deploys it to Azure.
+#
+# Publishing: the package is public, so Azure needs no password to download it,
+# and this workflow signs in to ghcr.io with a key GitHub makes for each run.
 # Each image is tagged with its commit, and the newest also with "main".
-name: Publish image
+#
+# Deploying: GitHub signs in to Azure as the managed identity bespoke-library-deploy,
+# with no stored password. Azure accepts only tokens from this repo's "production"
+# environment, which only main can use. The migration job runs first, and the app
+# gets the new image only if migrations succeed.
+name: Publish and deploy
 
 on:
   push:
     branches: [main]
-  # Lets you rerun it from the Actions tab. It still publishes only from main.
+  # Lets you rerun it from the Actions tab. It still runs only from main.
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Two merges close together publish one after the other, never at once.
+# Two merges close together run one after the other, never at once, so two
+# migrations or two deploys can't overlap.
 concurrency:
   group: publish-image
   cancel-in-progress: false
@@ -28,13 +36,18 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Name the image
+        id: name
         # Registry names must be lowercase, and the owner's name has capitals.
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bespoke-library" >> "$GITHUB_ENV"
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bespoke-library" >> "$GITHUB_ENV"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bespoke-library:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Build the image
         # The source label links the package to this repo on GitHub.
         run: >-
@@ -56,3 +69,34 @@ jobs:
       - name: Sign out
         if: always()
         run: docker logout ghcr.io
+
+  deploy:
+    name: Deploy to Azure
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The Azure identity trusts only this environment, and the environment
+    # accepts only main (set on github.com).
+    environment: production
+    permissions:
+      contents: read
+      # Lets this job ask GitHub for a short-lived token that Azure checks.
+      id-token: write
+    env:
+      IMAGE: ${{ needs.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to Azure without a password
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Migrate the database, then start the new version
+        run: bash scripts/deploy.sh "$IMAGE"
+      - name: Sign out of Azure
+        if: always()
+        run: az logout || true
