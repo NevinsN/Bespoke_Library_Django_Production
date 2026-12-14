@@ -292,7 +292,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Don't save logs to Log Analytics until its cost is checked. The live log stream works without it.
   - **Done when:** the home page loads at the address Azure gives you, and the app goes to sleep when idle.
 
-- [ ] **1.8d Deploy on merge (M).**
+- [x] **1.8d Deploy on merge (M).**
   - GitHub signs in to Azure through Entra workload identity, so no Azure password is stored: a user-assigned managed identity with a federated credential for this repo's `production` GitHub environment, which only `main` can deploy to (owner, 2026-12-13).
   - That identity gets a **custom role** on the `bespoke-library` resource group: update the app, start and read the migration job, and nothing else. It **can't read secret values**. The built-in Container Apps Contributor role can, so it isn't used (owner, 2026-12-13).
   - Deploy the image by its commit tag, not `main`, so each version is exact and a rollback is just the previous tag.
@@ -300,6 +300,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Migrations run as a separate step before the new version starts: a manually triggered **Container Apps job** in Azure runs `migrate` with the new image and the owner role, whose address is a secret kept only in Azure (`MIGRATION_DATABASE_URL` in the settings table; the job passes it to Django as `DATABASE_URL`). GitHub starts the job and waits for it, and updates the app only if it succeeded (owner, 2026-12-13).
   - Idle timer: kept at Azure's default of 5 minutes (owner, 2026-12-14; see D5). Waking took about 23 seconds (2026-12-13). If it changes later, the setting is `template.scale.cooldownPeriod` (seconds), which the portal doesn't offer.
   - **Done when:** merging to `main` deploys, and a failed migration leaves the old version running.
+  - Migration settings go to the job on each run: `job start --image` builds a new container for that run, without the job's stored command and environment. `az` can't pass arguments starting with a dash, so the job runs `migrate_for_deploy`.
 
 - [ ] **1.8e Your address and sign-in (M).**
   - Decide on an Auth0 custom domain first. It changes every stored login, so it can't wait.
@@ -808,3 +809,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-13 | Idle timer moved from 1.8c to 1.8d: the portal can't set it, and the deploy can. 1.8c ticked. |
 | 2026-12-13 | 1.8d: migrations run as a Container Apps job in Azure, not on GitHub's machine; GitHub's Azure identity gets a custom role that can't read secrets. |
 | 2026-12-14 | D5 changed: keep the default 5-minute idle timer instead of 30 minutes, during development. Removed from 1.8d's work. |
+| 2026-12-14 | 1.8d ticked. The deploy passes the migration job its full settings on each run (noted under 1.8d). |
