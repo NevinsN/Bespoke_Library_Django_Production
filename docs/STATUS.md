@@ -12,7 +12,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **In progress:** 1.8d, deploy on merge. Started 2026-12-13. The user chose: migrations in a Container Apps job in Azure, and a custom role for GitHub's Azure identity that can't read secrets (both in the roadmap). Step 1 done: job `bespoke-library-migrate` (command `python`, arguments `manage.py, migrate, --noinput`, secret `migration-database-url` as `DATABASE_URL`, invented values for the other required settings) ran successfully by hand on 2026-12-13 (user reported). The first run failed because the `DATABASE_URL` edit wasn't stored: on a job's Containers page, the side panel's Save only makes a draft, and the toolbar's **Apply** stores it. The same image and settings also ran `migrate --plan` from this PC (checked).
 - **Azure reaches Neon:** the migration job succeeded with the owner role (user reported), and the live app answered `/admin/` with a 302, not a 500, when sent an invented session cookie, which forces a lookup as `bespoke_app` (checked 2026-12-13).
 - **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
-- **Branch:** `1.8d-deploy`, from `main` after pull request 7 (1.8c) was merged. Holds the deploy job (`publish-image.yml`, `scripts/deploy.sh`) and roadmap and STATUS updates, not committed.
+- **Branch:** `1.8d-first-deploy`, from `main` after pull request 8 (the deploy job) was merged. Holds `migrate_for_deploy`, its tests, the `deploy.sh` fix and STATUS updates, not committed.
 
 ## What exists
 
@@ -28,12 +28,12 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - Never edit a committed migration such as `0001_initial.py`; add new ones.
 - Container: `Dockerfile` (Gunicorn, 1 process with 8 threads, no access log because addresses can include invite links), WhiteNoise for static files, and `.dockerignore`, which lists what to include, so **new apps must be added there**. Production logs only warnings and errors.
 - Neon: `scripts/neon-app-role.sql` made the limited `bespoke_app` role. `check_database_role` proves a database user can read tables but can't create, change, empty or drop them.
-- `.github/workflows/publish-image.yml` ("Publish and deploy"): after each merge to `main`, the `publish` job builds the image, runs `scripts/check-container.sh` and pushes `ghcr.io/nevinsn/bespoke-library` tagged with the commit and `main`. The `deploy` job (environment `production`, `azure/login` v3.1.0 pinned by commit, no stored password) runs `scripts/deploy.sh`: starts the migration job with the commit's image for that run only, waits for `Succeeded`, then `az containerapp update --image`, waits until the latest revision is the latest ready one, and checks the home page. **Written but never run on Azure.**
+- `.github/workflows/publish-image.yml` ("Publish and deploy"): after each merge to `main`, the `publish` job builds the image, runs `scripts/check-container.sh` and pushes `ghcr.io/nevinsn/bespoke-library` tagged with the commit and `main`. The `deploy` job (environment `production`, `azure/login` v3.1.0 pinned by commit, no stored password) runs `scripts/deploy.sh`: starts the migration job with the commit's image for that run only, waits for `Succeeded`, then `az containerapp update --image`, waits until the latest revision is the latest ready one, and checks the home page. First runs failed; see Next step.
 - Browser protections: `config/csp.py` builds the Content Security Policy for every environment (no inline or outside scripts or styles, so use files in `static/`). HTTPS, HSTS and `__Host-` cookies are in `production.py` only.
 
 ## Next step
 
-**Commit the 1.8d deploy job, open a pull request and watch its first run after merge** (roadmap 1.8d, step 5 below). Steps 1 to 4, the Azure and GitHub setup, are done.
+**Commit the migration-job fix on `1.8d-first-deploy`, open a pull request, and watch the deploy after merge** (roadmap 1.8d, step 5 below). Steps 1 to 4, the Azure and GitHub setup, are done.
 
 The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, at `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. It runs `ghcr.io/nevinsn/bespoke-library:main` with ¼ CPU, 0.5 Gi, ingress on port 8000 (HTTPS only), scale 0 to 1. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct) and `oidc-client-secret` (placeholder).
 
@@ -41,7 +41,11 @@ The app is `bespoke-library` in resource group `bespoke-library`, environment `b
 2. **(Done 2026-12-13) Identity (user, portal).** User-assigned managed identity `bespoke-library-deploy` in `bespoke-library`, West US 2, with federated credential `github-production`. This repo was created after GitHub's July 2026 change, so tokens use immutable subjects: `repo:NevinsN@47232970/Bespoke_Library_Django_Production@1491918222:environment:production` (owner and repo IDs from GitHub's public API; the portal's subject matched, user reported). Only the first deploy proves GitHub sends that subject; if `azure/login` fails, its error shows the real one.
 3. **(Done 2026-12-13) Custom role (user, portal).** `Bespoke Library deployer`, assignable only on `bespoke-library`, assigned to `bespoke-library-deploy` there (user reported). 17 actions, checked from the JSON tab: `containerApps` read and write, `containerApps/revisions/read`, `jobs` read, `jobs/start/action`, `jobs/executions/read`, `managedEnvironments` read and `join/action`, `operations/read`, and the eight `locations/*operation{statuses,results}/read` for container apps, jobs, managed environments and plain operations. No data actions, no `listSecrets`, no `delete`, no `jobs/write`: the deploy passes the new image to the job per run, when starting it (check `az containerapp job start` supports that).
 4. **(Done 2026-12-13) GitHub (user, github.com).** Environment `production`, deployments only from branch `main`, no reviewers or wait timer; environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (user reported; values not seen by Claude).
-5. **Workflow (Claude), written 2026-12-14, not yet run.** See "What exists". Checked: `bash -n`, the workflow's structure, and `scripts/deploy.sh` against a fake `az` (a failed migration stops before `az containerapp update`; a success reaches the live home page check). **Unproven until the first real run:** the OIDC subject GitHub sends; that the role is enough (in particular, whether `az containerapp job start --image` or `az containerapp update` call `listSecrets`, which the role deliberately lacks); and the output fields `properties.status` (execution) and `latestRevisionName`/`latestReadyRevisionName` (app). Next: commit, pull request, and after the user merges, watch the run.
+5. **Workflow (Claude):** merged as pull request 8 on 2026-12-14; first run is Actions run 49337001801.
+   - Attempt 1 failed at the Azure sign-in (AADSTS7002138, case mismatch). Recreating with "Other issuer" put the issuer address in the subject (AADSTS700213). Fixed by the user in Cloud Shell with `az identity federated-credential update --subject ...`; `list` then showed issuer, subject and audience exactly right.
+   - Attempt 3 (16:53 UTC): **sign-in works, and `job start` works with the custom role.** The migration run failed in about 30 s, and the script stopped before `az containerapp update` (the live home page still loads). Likely cause, not confirmed because logs aren't saved: `job start --image` builds a new container for the run, dropping the job's stored command and environment.
+   - Fix on branch `1.8d-first-deploy`, not yet committed: `scripts/deploy.sh` now passes the command, CPU, memory and every environment variable on each run, with `DATABASE_URL=secretref:migration-database-url`. Real `az` 2.94.1 rejects `--args ... --noinput` ("unrecognized arguments"), so the new `accounts/management/commands/migrate_for_deploy.py` runs migrate with `interactive=False` and needs no dash. Checked: 92 tests pass (2 new), ruff clean, the fake-`az` tests pass both paths, and real `az` parses the script's exact call (stops only at "az login").
+   - Next: commit, pull request, merge, and watch the new run. Still unproven: whether `az containerapp update` needs `listSecrets`, and the revision field names.
 6. **Idle timer:** stays at the default 5 minutes (user decision, 2026-12-14; D5 in the roadmap). Nothing to do.
 7. **Done when:** a merge deploys; and a failed migration leaves the old version running. To test that, the user temporarily changes the job's command to one that fails, reruns the deploy and the app stays on the old revision, then changes it back. No test hook in the code.
 
@@ -53,7 +57,7 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 - [ ] Optional: delete the merged branches on GitHub (1.1 to 1.8b, and `1.8c-azure`). `throwaway-failing-test` is gone (`git ls-remote`, 2026-12-13).
 - [ ] Optional: `manage.py flush` clears the two local test accounts.
-- [ ] For 1.8d: the portal steps in Next step, steps 1 to 4 done; the deploy job is written. Merging its pull request is the first real test.
+- [ ] For 1.8d: the portal steps in Next step, sign-in fixed; the migration run needs the fix on `1.8d-first-deploy` (see Next step).
 - [ ] For 1.8e: the site's address, whether to use an Auth0 custom domain, Microsoft sign-in (`docs/SIGN_IN_SETUP.md` step 5) and the production Auth0 application.
 
 ## Watch for
@@ -83,7 +87,7 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 - Tools the user needs must be installed from their own terminal: anything Claude installs into AppData from the desktop app is visible only to the app.
 - `manage.py check --database default` **doesn't connect to Postgres**, so it proved nothing when 1.2 was checked with it. The tests and migrations did connect. Use `migrate --check` instead.
-- `gh` (GitHub's command-line tool) wasn't installed when checked, so the user creates repos and changes GitHub settings on github.com.
+- `gh` is installed (2026-12-14) at `C:\Program Files\GitHub CLI\gh.exe` and signed in, but wasn't on the shell's PATH; call it by full path if `gh` isn't found.
 
 ## Recent sessions
 
