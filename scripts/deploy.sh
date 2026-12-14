@@ -16,10 +16,25 @@ summary() { echo "$1"; echo "$1" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 fail() { summary "FAILED: $1"; exit 1; }
 
 # 1. Migrations. The new image is given to the job for this one run only, so the
-# job's stored settings, including its secret, never change.
+# job's stored settings never change. Giving it an image replaces the whole
+# container for the run, so everything else it needs is given here too.
+# DATABASE_URL refers to the job's own secret by name; its value is never read.
+# The other settings are required for Django to start but unused by migrate.
+# az can't pass arguments that start with a dash (it rejects --noinput), so
+# migrate_for_deploy runs migrate with questions turned off instead.
 summary "Migrating with $image"
 execution=$(az containerapp job start --name "$job" --resource-group "$group" \
-  --image "$image" --container-name "$job_container" --query name --output tsv)
+  --image "$image" --container-name "$job_container" --cpu 0.25 --memory 0.5Gi \
+  --command python --args manage.py migrate_for_deploy \
+  --env-vars \
+    DATABASE_URL=secretref:migration-database-url \
+    SECRET_KEY=migrate-job-only-not-used-for-anything-0123456789abcdef \
+    ALLOWED_HOSTS=migrate.invalid \
+    CSRF_TRUSTED_ORIGINS=https://migrate.invalid \
+    OIDC_ISSUER=https://login.example.com/ \
+    OIDC_CLIENT_ID=not-used \
+    OIDC_CLIENT_SECRET=not-used \
+  --query name --output tsv)
 [ -n "$execution" ] || fail "the migration job didn't start"
 echo "Migration run: $execution"
 
