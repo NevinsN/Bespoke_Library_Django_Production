@@ -97,7 +97,7 @@ The rest of the plan refers to these by number. D1 and D6 were confirmed by the 
 | **D2** | How long do we keep detailed access history? | 12 months | Default | 2.6 |
 | **D3** | Who can open a "public" draft? | Any signed-in user. Anonymous visitors see only a sample chapter (6.12). | Default | 2.3 |
 | **D4** | Where do backups go? | Encrypted, in object storage on a provider other than Neon. Pick the provider in 1.9, after checking its free limits. | Default | 1.9 |
-| **D5** | Stay awake on a schedule? | No. Use a 30-minute idle timer, and review after a month of use. | Default | Gate 4 |
+| **D5** | Stay awake on a schedule? | No. Keep Azure's default 5-minute idle timer for now; a slower first page is fine during development. Reconsider a longer one (`cooldownPeriod`) before readers arrive, and review after a month of use. | Confirmed 2026-12-14 | Gate 4 |
 | **D6** | Can admins read other authors' private work? | Only after entering a reason, which is logged and shown to the author | Confirmed 2026-12-10 | 5.1 |
 
 **Sign-in methods, in order (D1)**
@@ -293,10 +293,12 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - **Done when:** the home page loads at the address Azure gives you, and the app goes to sleep when idle.
 
 - [ ] **1.8d Deploy on merge (M).**
-  - GitHub signs in to Azure through Entra workload identity, so no Azure password is stored.
+  - GitHub signs in to Azure through Entra workload identity, so no Azure password is stored: a user-assigned managed identity with a federated credential for this repo's `production` GitHub environment, which only `main` can deploy to (owner, 2026-12-13).
+  - That identity gets a **custom role** on the `bespoke-library` resource group: update the app, start and read the migration job, and nothing else. It **can't read secret values**. The built-in Container Apps Contributor role can, so it isn't used (owner, 2026-12-13).
+  - Deploy the image by its commit tag, not `main`, so each version is exact and a rollback is just the previous tag.
   - Registry: done early, in 1.8c. `publish-image.yml` pushes each merge to `main` to ghcr.io, public, so Azure pulls it without a password. Azure's own registry costs money.
-  - Migrations run as a separate step before the new version starts.
-  - Raise the idle timer to **30 minutes** if the cost allows. The default of 5 would put the app to sleep while someone reads a chapter, and waking took about 23 seconds (2026-12-13). The setting is `template.scale.cooldownPeriod` (seconds, default 300), which the portal doesn't offer, so the deploy sets it. A longer idle period keeps the app running longer and uses more of the monthly free grant, so check the cost first.
+  - Migrations run as a separate step before the new version starts: a manually triggered **Container Apps job** in Azure runs `migrate` with the new image and the owner role, whose address is a secret kept only in Azure (`MIGRATION_DATABASE_URL` in the settings table; the job passes it to Django as `DATABASE_URL`). GitHub starts the job and waits for it, and updates the app only if it succeeded (owner, 2026-12-13).
+  - Idle timer: kept at Azure's default of 5 minutes (owner, 2026-12-14; see D5). Waking took about 23 seconds (2026-12-13). If it changes later, the setting is `template.scale.cooldownPeriod` (seconds), which the portal doesn't offer.
   - **Done when:** merging to `main` deploys, and a failed migration leaves the old version running.
 
 - [ ] **1.8e Your address and sign-in (M).**
@@ -715,7 +717,7 @@ Limits checked on 2026-12-11. They change, so check again before 1.8 and every f
 Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/), [Neon plans](https://neon.com/docs/introduction/plans), [Auth0 pricing](https://auth0.com/pricing)
 
 **What uses up the hours**
-- Each visit keeps the app awake for up to 30 minutes afterwards.
+- Each visit keeps the app awake for about 5 minutes afterwards (the idle timer, D5). A longer timer would use the allowance faster.
 - Uptime checks and bots wake it. Check every few hours at most, and keep `robots.txt` restrictive.
 - Scheduled jobs in Container Apps count towards the same allowance.
 
@@ -804,3 +806,5 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-11 | Hosting region moved to west US: Neon Oregon, Azure West US 2 (1.8b). Closer to the owner. |
 | 2026-12-11 | Container registry chosen: public ghcr.io, published on each merge to `main`. Moved from 1.8d to 1.8c, because Azure needs the image first. |
 | 2026-12-13 | Idle timer moved from 1.8c to 1.8d: the portal can't set it, and the deploy can. 1.8c ticked. |
+| 2026-12-13 | 1.8d: migrations run as a Container Apps job in Azure, not on GitHub's machine; GitHub's Azure identity gets a custom role that can't read secrets. |
+| 2026-12-14 | D5 changed: keep the default 5-minute idle timer instead of 30 minutes, during development. Removed from 1.8d's work. |
