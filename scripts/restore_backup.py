@@ -31,6 +31,9 @@ SERVICE = "db"
 USER = "bespoke"
 DATABASE = "bespoke"
 
+# Every pg_dump custom-format file starts with these bytes.
+PG_DUMP_MAGIC = b"PGDMP"
+
 
 # The commands below are fixed; only file paths you give are passed to them.
 DOCKER = shutil.which("docker") or "docker"
@@ -65,28 +68,50 @@ def main():
     if compose("exec", "-T", SERVICE, "pg_isready", "-q", capture_output=True).returncode:
         sys.exit("The local database isn't running. Start it: docker compose up -d --wait")
 
+    # Start decrypting before anything is deleted: if the key is wrong, or the
+    # file isn't a pg_dump backup, stop while the local database is untouched.
+    decrypt = subprocess.Popen(  # noqa: S603
+        [age, "--decrypt", "--identity", str(args.key), str(args.backup)],
+        stdout=subprocess.PIPE,
+    )
+    header = decrypt.stdout.read(len(PG_DUMP_MAGIC))
+    if header != PG_DUMP_MAGIC:
+        decrypt.kill()
+        decrypt.wait()
+        sys.exit(
+            "Couldn't decrypt the backup (see age's message above), or it isn't a pg_dump "
+            "file. Nothing was changed."
+        )
+
     if not args.yes:
         answer = input(f"This deletes everything in the local '{DATABASE}' database. Type yes: ")
         if answer.strip().lower() != "yes":
+            decrypt.kill()
             sys.exit("Stopped. Nothing was changed.")
 
     psql(f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
     psql(f"CREATE DATABASE {DATABASE} OWNER {USER}")
 
-    decrypt = subprocess.Popen(  # noqa: S603
-        [age, "--decrypt", "--identity", str(args.key), str(args.backup)],
-        stdout=subprocess.PIPE,
-    )
-    restore = compose(
-        "exec", "-T", SERVICE, "pg_restore", "--username", USER, "--dbname", DATABASE,
-        # --clean drops the new database's empty public schema, which the dump recreates.
-        "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error",
-        stdin=decrypt.stdout,
+    restore = subprocess.Popen(  # noqa: S603
+        [
+            DOCKER, "compose", "exec", "-T", SERVICE, "pg_restore",
+            "--username", USER, "--dbname", DATABASE,
+            # --clean drops the new database's empty public schema, which the dump recreates.
+            "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error",
+        ],
+        cwd=REPO,
+        stdin=subprocess.PIPE,
     )  # fmt: skip
-    decrypt.stdout.close()
+    try:
+        restore.stdin.write(header)
+        shutil.copyfileobj(decrypt.stdout, restore.stdin)
+    except BrokenPipeError:
+        pass  # pg_restore stopped early; its exit code below says why.
+    finally:
+        restore.stdin.close()
     if decrypt.wait():
-        sys.exit("age couldn't decrypt the backup (wrong key?). The local database is now empty.")
-    if restore.returncode:
+        sys.exit("age stopped partway through. The local database may be half restored.")
+    if restore.wait():
         sys.exit("pg_restore failed; see above. The local database may be half restored.")
 
     compose(
