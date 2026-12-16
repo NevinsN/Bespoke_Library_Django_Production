@@ -1,0 +1,45 @@
+# Outside uptime check (roadmap 1.10): loads the live home page every 6 hours.
+#
+# Every few hours, not minutes: each check wakes the app, which then stays awake
+# for its idle timer and uses up Azure's free hours (Reference: staying free).
+# A failed run emails the repo owner.
+#
+# It also records how long the first page took. The app is usually asleep when
+# this runs, so that is the wake-up time exit gate 1 asks about.
+#
+# GitHub pauses scheduled workflows in a repo with no activity for 60 days, and
+# that is silent, as with the nightly backup.
+name: Uptime check
+
+on:
+  schedule:
+    # Four times a day, at minute 41, away from the backup (10:23 UTC).
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Load the home page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Set the repo variable SITE_URL when the site moves to its own domain (1.8f).
+      SITE_URL: ${{ vars.SITE_URL || 'https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io' }}
+    steps:
+      - name: Load the home page
+        run: |
+          set -euo pipefail
+          # A sleeping app can take a while to start, so allow two minutes
+          # and a few retries before calling it down.
+          if ! result=$(curl --silent --show-error --fail --max-time 120 \
+              --retry 3 --retry-delay 15 --retry-all-errors \
+              --output page.html --write-out '%{http_code} %{time_total}' "$SITE_URL/"); then
+            echo "FAILED: $SITE_URL/ didn't answer" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          read -r code seconds <<<"$result"
+          grep --quiet "Bespoke Library" page.html \
+            || { echo "FAILED: the home page has the wrong contents" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "Up: HTTP $code in ${seconds}s" | tee -a "$GITHUB_STEP_SUMMARY"

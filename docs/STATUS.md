@@ -10,7 +10,7 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Done in Phase 1:** 1.1 to 1.7, 1.8a to 1.8e, 1.9 (2026-12-16), each checked against its "Done when" (how is in this file's Git history). 1.4 and 1.8e ticked 2026-12-15: Google and Microsoft sign-in, a username and sign-out work on the live site through the production Auth0 application (user reported); the live sign-in page names that application and offers only Google and Microsoft, no password (checked). Exit gate 1's first item and "A backup has been restored" are ticked.
 - **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
 - **Blocked:** 1.8f (address and Auth0 custom domain) waits for `nicholasnevins.org` to be renewed; due before any reader is invited. 1.8 stays unticked until then.
-- **Branch:** `1.9-restore`, from `main` after pull request 14 (age v1.3.1 for the post-quantum key) was merged. The owner merged pull request 13 (a stand-in logo image) themselves.
+- **Branch:** `1.10-errors-uptime`, from `main` after pull request 15 (1.9 ticked, safer restore) was merged.
 
 ## What exists
 
@@ -31,10 +31,12 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
+**1.10 in progress 2026-12-16.** User chose a 6-hourly GitHub Actions uptime check and **no error tracker yet** (roadmap 1.10, with a new "Done when"). `.github/workflows/uptime.yml` is written, not yet on GitHub: loads the home page with retries for a sleeping app, checks it says "Bespoke Library", records the time; `SITE_URL` repo variable overrides the address (for 1.8f). Its step was run from here: the live site answered HTTP 200 in 22 s from asleep; a made-up address failed as intended (checked).
+
 **1.9 Backups done 2026-12-16.** Nightly workflow `backup.yml` (10:23 UTC) dumps as read-only `bespoke_backup`, encrypts with age v1.3.1 to a post-quantum key (private key in the user's password manager and offline), uploads to R2 bucket `bespoke-library-backups` (lifecycle: daily 7 days, weekly 28; 7-day bucket lock; card on file, usage alert set). **How 1.9 was checked:** manual run 49846644343 stored daily and weekly copies (log checked); the user restored the daily one with `scripts/restore_backup.py` (`Restored: 3 users`, pasted); after signing in locally, the only session belonged to an existing restored user and the user count stayed 3 (checked in the database). Fixed during the restore (uncommitted): the script now checks the key before deleting the local database. The development Auth0 application's localhost URLs were restored by the user.
 
-1. Commit this branch when asked (`1.9 Tick backups after a restore; check the key before wiping`), and the user merges it.
-2. Then **1.10, errors and uptime**: read roadmap 1.10 first. Error tracker with personal data and page content removed; outside uptime check every few hours, not minutes. Must stay free.
+1. Commit when asked (`1.10 Add a 6-hourly uptime check`), merge, then the user runs "Uptime check" by hand on GitHub.
+2. Force a failure to prove the email: set repo variable `SITE_URL` to `https://nothing-here.invalid`, run it, check the email arrives, then delete the variable. That meets 1.10's Done when. Exit gate 1 then has "no login token in browser storage" and "acceptable wake-up time" (22 s measured) left.
 
 Live address: `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. Every `Identity` made there now is test data, deleted in 1.8f when the issuer changes. Microsoft's client secret in Entra expires; the user was asked to put the date in their calendar.
 

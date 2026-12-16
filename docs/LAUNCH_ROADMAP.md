@@ -322,6 +322,9 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - **Done when:** you've restored a backup to your PC and signed in to it.
 
 - [ ] **1.10 Errors and uptime (S).** Add an error tracker with personal data and page content removed, and an outside uptime check **every few hours**, not minutes, so it doesn't keep the app awake.
+  - **Uptime: a GitHub Actions workflow (`uptime.yml`) every 6 hours** (owner, 2026-12-16). A failure emails the owner; GitHub can pause it silently after 60 quiet days. It also records the wake-up time for exit gate 1. UptimeRobot's free plan checks every 5 minutes, which would keep the app awake.
+  - **Error tracker: not yet** (owner, 2026-12-16). Errors are only in Azure's live log stream for now. Revisit before any reader is invited; Sentry's free Developer plan was the suggestion, with request data, local variables and breadcrumbs stripped.
+  - **Done when:** a manual run of the uptime check passes on GitHub, and a forced failure emails you.
 
 ### Exit gate 1
 - [x] Two accounts (Google and Microsoft) can sign in on the live site
@@ -821,3 +824,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-15 | 1.4 and 1.8e ticked: Google and Microsoft sign-in work on the live site through the production Auth0 application. Exit gate 1's first item ticked. |
 | 2026-12-16 | D4: backups go to Cloudflare R2. 1.9: alerts are GitHub's failure emails only, accepting that a paused schedule is silent. |
 | 2026-12-16 | 1.9 ticked: a nightly backup made by the workflow was restored locally and signed in to. Exit gate 1's "A backup has been restored" ticked. The backup key is post-quantum, so the workflow builds age v1.3.1. |
+| 2026-12-16 | 1.10: uptime is a 6-hourly GitHub Actions check; the error tracker is deferred until before readers are invited (owner). |
