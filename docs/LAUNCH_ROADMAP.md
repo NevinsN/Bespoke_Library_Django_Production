@@ -315,7 +315,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Once HTTPS works on the domain, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
   - **Done when:** you can sign in at your real address with Google and with Microsoft, through the Auth0 custom domain.
 
-- [ ] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
+- [x] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
   - A nightly job dumps the database, **encrypts it before it leaves the job**, and stores it outside Neon (D4). Keep 7 daily and 4 weekly copies.
   - The decryption key is kept offline, not beside the backups.
   - You're alerted if no backup arrives. GitHub can pause scheduled jobs in quiet repos, so failure may be silent. **Owner chose GitHub's failure emails only (2026-12-16)**: a failed run emails you, but a paused schedule doesn't, so check the bucket's newest file now and then.
@@ -326,7 +326,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 ### Exit gate 1
 - [x] Two accounts (Google and Microsoft) can sign in on the live site
 - [ ] No login token is visible in the browser's storage
-- [ ] A backup has been restored
+- [x] A backup has been restored
 - [ ] A first visit after sleeping takes a time you can accept. If not, decide about Oracle now.
 
 ---
@@ -820,3 +820,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-14 | The domain has expired, so 1.8e split: 1.8e is production sign-in on the Azure address; new 1.8f is the address and Auth0 custom domain, due before any reader is invited. |
 | 2026-12-15 | 1.4 and 1.8e ticked: Google and Microsoft sign-in work on the live site through the production Auth0 application. Exit gate 1's first item ticked. |
 | 2026-12-16 | D4: backups go to Cloudflare R2. 1.9: alerts are GitHub's failure emails only, accepting that a paused schedule is silent. |
+| 2026-12-16 | 1.9 ticked: a nightly backup made by the workflow was restored locally and signed in to. Exit gate 1's "A backup has been restored" ticked. The backup key is post-quantum, so the workflow builds age v1.3.1. |
