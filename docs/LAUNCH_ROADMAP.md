@@ -96,7 +96,7 @@ The rest of the plan refers to these by number. D1 and D6 were confirmed by the 
 | **D1** | Which sign-in methods? | Any that don't involve us handling passwords, added in the order below | Confirmed 2026-12-10 | 1.4 |
 | **D2** | How long do we keep detailed access history? | 12 months | Default | 2.6 |
 | **D3** | Who can open a "public" draft? | Any signed-in user. Anonymous visitors see only a sample chapter (6.12). | Default | 2.3 |
-| **D4** | Where do backups go? | Encrypted, in object storage on a provider other than Neon. Pick the provider in 1.9, after checking its free limits. | Default | 1.9 |
+| **D4** | Where do backups go? | Encrypted, in Cloudflare R2 (10 GB-month free). Cloudflare may ask for a card before the first bucket; if so, set a usage alert, since charges above the free limits would be real. | Confirmed 2026-12-16 | 1.9 |
 | **D5** | Stay awake on a schedule? | No. Keep Azure's default 5-minute idle timer for now; a slower first page is fine during development. Reconsider a longer one (`cooldownPeriod`) before readers arrive, and review after a month of use. | Confirmed 2026-12-14 | Gate 4 |
 | **D6** | Can admins read other authors' private work? | Only after entering a reason, which is logged and shown to the author | Confirmed 2026-12-10 | 5.1 |
 
@@ -318,7 +318,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [ ] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
   - A nightly job dumps the database, **encrypts it before it leaves the job**, and stores it outside Neon (D4). Keep 7 daily and 4 weekly copies.
   - The decryption key is kept offline, not beside the backups.
-  - You're alerted if no backup arrives. GitHub can pause scheduled jobs in quiet repos, so failure may be silent.
+  - You're alerted if no backup arrives. GitHub can pause scheduled jobs in quiet repos, so failure may be silent. **Owner chose GitHub's failure emails only (2026-12-16)**: a failed run emails you, but a paused schedule doesn't, so check the bucket's newest file now and then.
   - **Done when:** you've restored a backup to your PC and signed in to it.
 
 - [ ] **1.10 Errors and uptime (S).** Add an error tracker with personal data and page content removed, and an outside uptime check **every few hours**, not minutes, so it doesn't keep the app awake.
@@ -747,7 +747,7 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 
 ### Restore the database
 1. Stop the app, so nothing new is written.
-2. Less than a few hours ago? Use Neon's own restore. Otherwise create a new database and load the latest backup into it.
+2. Less than a few hours ago? Use Neon's own restore. Otherwise create a new database and load the latest backup into it. `scripts/restore_backup.py` loads one locally; see `docs/BACKUP_SETUP.md`.
 3. Point the app at it, check the newest comments and chapters, then start the app.
 4. **Reapply removals and suspensions made since the backup.** Otherwise people you removed regain access.
 5. Write down what was lost, and tell anyone affected.
@@ -819,3 +819,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-14 | 1.8e: use an Auth0 custom domain; the site is `bespoke.nicholasnevins.org`, DNS at Cloudflare. |
 | 2026-12-14 | The domain has expired, so 1.8e split: 1.8e is production sign-in on the Azure address; new 1.8f is the address and Auth0 custom domain, due before any reader is invited. |
 | 2026-12-15 | 1.4 and 1.8e ticked: Google and Microsoft sign-in work on the live site through the production Auth0 application. Exit gate 1's first item ticked. |
+| 2026-12-16 | D4: backups go to Cloudflare R2. 1.9: alerts are GitHub's failure emails only, accepting that a paused schedule is silent. |
