@@ -110,6 +110,6 @@ print(json.dumps({
     assert json.loads(result.stdout) == {
         "http": [301, "https://books.example.com/"],
         "https": 200,
-        "hsts": "max-age=3600",
+        "hsts": "max-age=31536000",
         "cookies": [["__Host-sessionid", True, True, "Lax"], ["__Host-csrftoken", True]],
     }

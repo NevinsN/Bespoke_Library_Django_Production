@@ -307,12 +307,12 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - It uses the tenant's own Auth0 address as the issuer until 1.8f, so every `Identity` made before then is test data, to be deleted when the issuer changes.
   - **Done when:** you can sign in on the live site with Google and with Microsoft.
 
-- [ ] **1.8f Your address (M).** Waits for the owner's domain to be renewed. Can be done after exit gate 1, but **before any reader is invited** (Phase 2 onwards).
+- [ ] **1.8f Your address (M).** Can be done after exit gate 1, but **before any reader is invited** (Phase 2 onwards).
   - **Auth0 custom domain: decided, use one** on a subdomain of the owner's domain, so sign-in shows our name and the issuer stays ours if the provider changes (owner, 2026-12-14). Free, but Auth0 asks for a card to verify. Changing the issuer means deleting the test `Identity` rows from 1.8e.
-  - The site's address is `bespoke.nicholasnevins.org`, with DNS at Cloudflare (owner, 2026-12-14). The domain expired, found 2026-12-14. Its records must be **DNS only** (grey cloud), not proxied: Azure's free certificate and Auth0's custom domain both need to see the request themselves.
+  - The site's address is `bespoke.nicholasnevins.com`, and Auth0's custom domain is `login.bespoke.nicholasnevins.com`, with DNS at Cloudflare (owner, 2026-12-16; this replaces `nicholasnevins.org`, which had expired). Its records must be **DNS only** (grey cloud), not proxied: Azure's free certificate and Auth0's custom domain both need to see the request themselves.
   - Connect the domain with a CNAME directly to the app. Microsoft says the app must be running when the free certificate is issued and renewed, and doesn't say whether a sleeping app counts. Check that it renews.
   - Add the new addresses to `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and the production Auth0 application, and the custom domain's `/login/callback` to the Google and Microsoft clients.
-  - Once HTTPS works on the domain, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
+  - Once HTTPS works on the domain, raise `SECURE_HSTS_SECONDS` from an hour to a year. HSTS covers this site only, not its subdomains, and isn't preloaded (owner, 2026-12-16).
   - **Done when:** you can sign in at your real address with Google and with Microsoft, through the Auth0 custom domain.
 
 - [x] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
@@ -827,3 +827,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-16 | 1.10: uptime is a 6-hourly GitHub Actions check; the error tracker is deferred until before readers are invited (owner). |
 | 2026-12-16 | 1.10 ticked: the uptime check passed on GitHub, and a forced failure emailed the owner. The error tracker stays deferred. |
 | 2026-12-16 | Exit gate 1 passed. Signed in on the live site, scripts see only the CSRF cookie and browser storage is empty; the session cookie is HttpOnly and holds only an ID. The owner accepts a 22 to 30 second first visit for now. Phase 2 begins; 1.8f stays open until before readers are invited. |
+| 2026-12-16 | 1.8f: the owner bought `nicholasnevins.com`. The site moves to `bespoke.nicholasnevins.com`, sign-in to `login.bespoke.nicholasnevins.com` (DNS at Cloudflare). HSTS: this site only, a year, no preload. |

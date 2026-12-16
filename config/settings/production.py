@@ -99,8 +99,10 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 
 # HSTS: browsers remember to use only HTTPS here, for this many seconds. It can't
-# be undone early, so it starts at an hour. Task 1.8 raises it to a year.
-SECURE_HSTS_SECONDS = 60 * 60
+# be undone early, so it started at an hour and became a year once HTTPS worked
+# on the real address (task 1.8f). It covers this site only: Django leaves out
+# includeSubDomains and preload unless asked.
+SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
 
 # Cookies are sent only over HTTPS. Browsers also refuse a "__Host-" cookie that
 # was set by another subdomain, so a neighbouring site can't plant one here.
@@ -111,7 +113,7 @@ CSRF_COOKIE_NAME = "__Host-csrftoken"
 
 # These two warnings ask for HSTS to cover every subdomain, and for the domain to
 # be built into browsers as HTTPS-only. Both could break other sites on the same
-# domain, so they stay off until the domain is chosen (task 1.8).
+# domain, so they stay off by decision (owner, 2026-12-16, task 1.8f).
 SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 # Nothing sends email yet (task 5.10). With no mailer, trying to is an error

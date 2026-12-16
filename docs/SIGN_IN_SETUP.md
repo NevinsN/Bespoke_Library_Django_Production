@@ -84,3 +84,14 @@ Run it again if a connection is recreated, or if its settings are changed in a w
 - Create a second Auth0 application, `Bespoke Library (production)`, with the live addresses. Never reuse the development one. Auth0's free plan has one tenant, so both applications live in it. Check the tenant name in the dashboard's top-left corner first: if you're signed in to Auth0 with a different email, you'll be in a different tenant, and Google answers `redirect_uri_mismatch` because its Authorized redirect URI names the other tenant.
 - In the Azure portal, changing a **secret** (such as `oidc-client-secret`) doesn't create a new revision, so the running app keeps the old value. Restart the active revision (Application > Revisions and replicas > Restart) after any secret change. Changing environment variables does create a new revision. A stale or wrong client secret shows "That sign-in was cancelled, or took too long." after Google.
 - **Decide on an Auth0 custom domain before real people sign up.** It changes `OIDC_ISSUER`, and each person's login is stored against that address, so changing it later would make everyone look new.
+
+## The custom domains (done 2026-12-16)
+
+The live site is `https://bespoke.nicholasnevins.com`, and Auth0 answers at `https://login.bespoke.nicholasnevins.com`. Both have CNAME records in Cloudflare, set to **DNS only**: with the proxy on, neither Azure nor Auth0 can issue its certificate.
+
+- **The site:** the Container App's Custom domains page, with a managed certificate (free). Azure also asks for a TXT record, `asuid.bespoke`. The certificate stayed on Pending for over 25 minutes before it was issued; it needs the app awake, so open the site first.
+- **Auth0:** Settings > Custom Domains, with Auth0-managed certificates. It asks for a card to verify you, but doesn't charge.
+- **The production application** lists `https://bespoke.nicholasnevins.com/sign-in/callback/` and `https://bespoke.nicholasnevins.com/` as its callback and logout addresses.
+- **Google and Microsoft** use the custom domain: origin `https://login.bespoke.nicholasnevins.com` and redirect `https://login.bespoke.nicholasnevins.com/login/callback`. Google also lists `nicholasnevins.com` as an authorized domain.
+- **Azure:** `OIDC_ISSUER` is `https://login.bespoke.nicholasnevins.com/`, and the new address is in `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
+- The development application still uses the tenant's own Auth0 address. That's fine: it only signs in to `localhost`.
