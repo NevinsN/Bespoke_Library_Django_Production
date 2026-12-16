@@ -2,17 +2,15 @@
 
 Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_ROADMAP.md](LAUNCH_ROADMAP.md).
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-16
 
 ## Now
 
 - **Phase:** 1, A secure skeleton, live on Azure. Phase 0 closed on 2026-12-10 (0.3, backups, dropped by the user).
-- **Done in Phase 1:** 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8a, 1.8b, 1.8c and 1.8d, each checked against its "Done when" (how is in this file's Git history).
-- **In progress:** 1.4. Google sign-in, sign-out, the admin and returning to the requested page all work with real Auth0 on the user's PC (user reported, 2026-12-11). No token is stored, and Auth0 offers no password option (checked). **Left before ticking:** Microsoft and the production Auth0 application, both planned for 1.8e.
-- **1.8d ticked 2026-12-14.** Merging deploys: run 49342826688 migrated, updated the app to revision `bespoke-library--0000003` and checked the home page (checked). A failed migration leaves the old version running: with one wrong character in the job's secret, the rerun deploy job 151911068787 stopped at "migrations ended with status 'Failed'" with no `az containerapp update` in its log, and the home page still answered 200 (checked); no new revision appeared, and after the secret was restored a manual run succeeded (user reported).
-- **Azure reaches Neon** as both roles: the migration job (owner) succeeds, and `/admin/` with an invented session cookie returns 302, not 500 (a lookup as `bespoke_app`, checked 2026-12-14).
+- **Done in Phase 1:** 1.1 to 1.7, 1.8a to 1.8e, each checked against its "Done when" (how is in this file's Git history). 1.4 and 1.8e ticked 2026-12-15: Google and Microsoft sign-in, a username and sign-out work on the live site through the production Auth0 application (user reported); the live sign-in page names that application and offers only Google and Microsoft, no password (checked). Exit gate 1's first item is ticked.
 - **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
-- **Branch:** `1.8d-failed-migration-test`, from `main` after pull request 9 was merged. Holds only STATUS and roadmap updates, not committed.
+- **Blocked:** 1.8f (address and Auth0 custom domain) waits for `nicholasnevins.org` to be renewed; due before any reader is invited. 1.8 stays unticked until then.
+- **Branch:** `1.8e-address-sign-in`, from `main` after pull request 10 was merged (deploy run 49368874178 succeeded, revision `bespoke-library--0000004`; checked).
 
 ## What exists
 
@@ -33,11 +31,16 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-**Start 1.8e** (roadmap 1.8e), on a new branch from `main` once this branch is merged. The first decision is the user's: **whether to use an Auth0 custom domain**, because it changes the issuer that every `Identity` is stored against (free, but needs a card for verification). Then: the site's address (a domain the user owns, CNAME straight to the app; check the free certificate renews while the app sleeps), the production Auth0 application (real `OIDC_*` values into the app's secrets, replacing the `oidc-client-secret` placeholder), Microsoft sign-in (`docs/SIGN_IN_SETUP.md` step 5), and raising `SECURE_HSTS_SECONDS` to a year once HTTPS works. Done when the user can sign in at the real address with Google and Microsoft; that also finishes 1.4.
+**Account picker done (2026-12-16):** the user ran `scripts/auth0_select_account.py`; both connections printed `select_account` (user reported). Google and Microsoft each show "Choose an account" after sign-out on the live site (user reported). The API Explorer application was deleted (user reported). How to rerun it is in `docs/SIGN_IN_SETUP.md` section 6.
 
-The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, at `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`, ¼ CPU, 0.5 Gi, ingress on port 8000 (HTTPS only), scale 0 to 1, default 5-minute idle timer. Each merge to `main` deploys the commit's image. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct) and `oidc-client-secret` (placeholder). Migration job `bespoke-library-migrate` holds secret `migration-database-url` (owner, direct); the deploy passes it the command and settings on each run. GitHub's identity `bespoke-library-deploy` has the custom role `Bespoke Library deployer` (17 actions, no secret reading). Portal gotcha: on a job's Containers page, the side panel's Save only makes a draft; the toolbar's **Apply** stores it.
+1. **Commit** this branch's changes when the user asks (`1.8e Tick production sign-in and 1.4; always ask which account`), push, and open a pull request into `main`.
+2. Then start **1.9, backups**: read roadmap 1.9 and decision D4 first. Storage must stay free; say so before anything that could cost money.
 
-OIDC values stay placeholders until 1.8e, so sign-in won't work on Azure yet. The app uses Neon's direct address. If it ever uses the pooled one, set `DISABLE_SERVER_SIDE_CURSORS = True`.
+Live address: `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. Every `Identity` made there now is test data, deleted in 1.8f when the issuer changes. Microsoft's client secret in Entra expires; the user was asked to put the date in their calendar.
+
+The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, at `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`, ¼ CPU, 0.5 Gi, ingress on port 8000 (HTTPS only), scale 0 to 1, default 5-minute idle timer. Each merge to `main` deploys the commit's image. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct) and `oidc-client-secret` (the production Auth0 application's). **After changing any secret, restart the active revision**: secret changes don't make a new revision, so the app keeps the old value. Migration job `bespoke-library-migrate` holds secret `migration-database-url` (owner, direct); the deploy passes it the command and settings on each run. GitHub's identity `bespoke-library-deploy` has the custom role `Bespoke Library deployer` (17 actions, no secret reading). Portal gotcha: on a job's Containers page, the side panel's Save only makes a draft; the toolbar's **Apply** stores it.
+
+The app uses Neon's direct address. If it ever uses the pooled one, set `DISABLE_SERVER_SIDE_CURSORS = True`.
 
 For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner, direct) and `.env.neon-app` (`bespoke_app`, direct) with the image, for example `docker run --rm --env-file .env.neon-app bespoke-library python manage.py check_database_role`. Never read or print those files. Set real Neon passwords with Neon's Reset password (Branches > Primary > Roles & Databases), never with SQL: Neon keeps SQL text, passwords included.
 
@@ -45,7 +48,9 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 - [ ] Optional: delete the merged branches on GitHub (1.1 to 1.8b, and `1.8c-azure`). `throwaway-failing-test` is gone (`git ls-remote`, 2026-12-13).
 - [ ] Optional: `manage.py flush` clears the two local test accounts.
-- [ ] For 1.8e: the site's address, whether to use an Auth0 custom domain, Microsoft sign-in (`docs/SIGN_IN_SETUP.md` step 5) and the production Auth0 application.
+- [ ] Before readers come: if Google's app is still "Testing", decide whether to publish it (basic sign-in scopes usually need no review).
+- [ ] Check that the development Auth0 application allows only `localhost` addresses again (asked 2026-12-15, not confirmed).
+- [ ] For 1.8f: renew `nicholasnevins.org` (costs money) before any reader is invited; Cloudflare may still hold `bespoke` records from the attempt.
 
 ## Watch for
 
@@ -67,7 +72,7 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 | Deployment on push to the old repo's `main` | Off: the Azure workflow is disabled | User, 2026-12-10 (not visible without login) |
 | Old Cosmos DB | Not backed up, by decision; to be deleted in 4.8 | User decision, 2026-12-10 |
 | Old Postgres | Not backed up, by decision; may be on the stopped Oracle instance | User decision, 2026-12-10 |
-| Auth0 (development) and Google sign-in | Working; passwords are off | Sign-in reported by user; login page checked 2026-12-11 |
+| Auth0 (one tenant, development and production applications), Google and Microsoft (Entra app registration) | Working; passwords are off | Sign-in reported by user 2026-12-15; live login page checked 2026-12-15 |
 | New Neon and Azure setup | Neon project in AWS Oregon, Postgres 18, with the limited `bespoke_app` role; migrations applied. Azure: Microsoft Azure Plan, active, Container App `bespoke-library` in West US 2, running with secrets, scale 0 to 1 (home page checked 2026-12-13), monthly budget with alerts (amount as suggested, $1, assumed); existing items are the old Static Web App (Global) and a shared dashboard (West US 2) | User, 2026-12-11 |
 
 ## Known problems
@@ -80,8 +85,9 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 Newest first, 5 at most.
 
-- **2026-12-14 (3):** Failed-migration test: the user broke the job's secret, the rerun deploy stopped before updating the app, the user restored the secret and ran the job. 1.8d ticked.
-- **2026-12-14 (2):** The first deploy failed safely three times: the credential subject (fixed in Cloud Shell), then the migration run losing its settings (pull request 9, with `migrate_for_deploy`). Run 49342826688 deployed `d2a3546` successfully.
+- **2026-12-16:** User ran the account-picker script (both connections set), checked "Choose an account" live for Google and Microsoft, and deleted the API Explorer application. Added section 6 to `docs/SIGN_IN_SETUP.md`. Not committed yet.
+- **2026-12-15:** User created the production Auth0 application and set its values in Azure. Two snags: the user was first signed in to Auth0 with another email, so the app was in a different tenant (Google `redirect_uri_mismatch`); then the new secret needed a revision restart. Then the production application, with its own secret (another restart), and Microsoft through an Entra app registration. Google and Microsoft sign-in work live; 1.4 and 1.8e ticked. Wrote the account-picker script; paused before the user ran it. Both gotchas added to `docs/SIGN_IN_SETUP.md`.
+
+- **2026-12-14 (3):** Failed-migration test passed (broken secret, deploy stopped before updating the app, secret restored). 1.8d ticked, merged as pull request 10, deployed as revision `0000004`. Started 1.8e: user chose an Auth0 custom domain and `bespoke.nicholasnevins.org`, then found the domain had expired, so the roadmap split off 1.8f. Stopped before creating the production Auth0 application; the walkthrough is Next step 1 to 4.
 - **2026-12-14 (1):** User kept the 5-minute idle timer (D5 updated). Wrote the 1.8d deploy job and `scripts/deploy.sh`, and tested its decisions with a fake `az`; a bug that ended the success path early was found and fixed. Not run on Azure yet.
 - **2026-12-13:** Confirmed `throwaway-failing-test` is gone. User finished the Container App (secrets, environment variables, scale). Checked the live home page, admin styles and sleep from here, and ticked 1.8c. Found the idle-timer setting (`cooldownPeriod`); the user moved it to 1.8d. User merged pull request 7. Started 1.8d on `1.8d-deploy`; the user chose an Azure migration job and a custom role. User created the migration job (ran successfully once the edit was applied), the managed identity with its federated credential, the custom role, and the `production` GitHub environment.
-- **2026-12-11 (3):** User merged 1.8b (pull request 5). Set the Azure budget. User approved a public ghcr.io image; added `publish-image.yml`, merged as pull request 6, and checked its first run and an anonymous pull. User created the Container App (part 1). Stopped partway through part 2.
