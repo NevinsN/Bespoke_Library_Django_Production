@@ -4,7 +4,7 @@ This is the working plan for rebuilding Bespoke Library in Django and taking it 
 
 - **Version:** 2 (2026-12-10). Replaces the plan to repair the Flask app.
 - **Status:** Final. Change it through the [change log](#change-log) as things are learned.
-- **Where we are:** Phase 1. Exit gate 0 passed on 2026-12-10.
+- **Where we are:** Phase 2. Exit gate 0 passed on 2026-12-10, exit gate 1 on 2026-12-16. 1.8f (your address) is still open and must be done before any reader is invited.
 
 ## Contents
 
@@ -328,9 +328,9 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 ### Exit gate 1
 - [x] Two accounts (Google and Microsoft) can sign in on the live site
-- [ ] No login token is visible in the browser's storage
+- [x] No login token is visible in the browser's storage
 - [x] A backup has been restored
-- [ ] A first visit after sleeping takes a time you can accept. If not, decide about Oracle now.
+- [x] A first visit after sleeping takes a time you can accept. If not, decide about Oracle now. **Accepted (owner, 2026-12-16):** 22 to 30 seconds measured; consider paying for an always-on app if it reaches real production use.
 
 ---
 
@@ -826,3 +826,4 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-16 | 1.9 ticked: a nightly backup made by the workflow was restored locally and signed in to. Exit gate 1's "A backup has been restored" ticked. The backup key is post-quantum, so the workflow builds age v1.3.1. |
 | 2026-12-16 | 1.10: uptime is a 6-hourly GitHub Actions check; the error tracker is deferred until before readers are invited (owner). |
 | 2026-12-16 | 1.10 ticked: the uptime check passed on GitHub, and a forced failure emailed the owner. The error tracker stays deferred. |
+| 2026-12-16 | Exit gate 1 passed. Signed in on the live site, scripts see only the CSRF cookie and browser storage is empty; the session cookie is HttpOnly and holds only an ID. The owner accepts a 22 to 30 second first visit for now. Phase 2 begins; 1.8f stays open until before readers are invited. |
