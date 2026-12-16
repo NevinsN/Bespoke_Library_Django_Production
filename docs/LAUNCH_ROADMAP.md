@@ -248,7 +248,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - Add a management command to make a user an admin or author.
   - **Done when:** tests show that two identities can belong to one user, and that one identity can't belong to two.
 
-- [ ] **1.4 Sign-in (M).**
+- [x] **1.4 Sign-in (M).**
   - Use Authlib with the Authorization Code flow, PKCE, `state` and `nonce`. **Django** exchanges the code, so no token reaches the browser.
   - Create separate Auth0 applications for development and production.
   - Turn on Google and Microsoft only. Turn **off** Auth0's username-and-password option.
@@ -302,12 +302,18 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - **Done when:** merging to `main` deploys, and a failed migration leaves the old version running.
   - Migration settings go to the job on each run: `job start --image` builds a new container for that run, without the job's stored command and environment. `az` can't pass arguments starting with a dash, so the job runs `migrate_for_deploy`.
 
-- [ ] **1.8e Your address and sign-in (M).**
-  - Decide on an Auth0 custom domain first. It changes every stored login, so it can't wait.
-  - Connect your domain with a CNAME directly to the app. Microsoft says the app must be running when the free certificate is issued and renewed, and doesn't say whether a sleeping app counts. Check that it renews.
-  - Create the production Auth0 application and add Microsoft sign-in, which finishes 1.4.
-  - Once HTTPS works, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
-  - **Done when:** you can sign in at your real address with Google and with Microsoft.
+- [x] **1.8e Production sign-in (M).** On the Azure address for now, because the domain has lapsed (see 1.8f).
+  - Create the production Auth0 application and add Microsoft sign-in, which finishes 1.4. Its callback and logout addresses are the Azure address; add the real ones in 1.8f.
+  - It uses the tenant's own Auth0 address as the issuer until 1.8f, so every `Identity` made before then is test data, to be deleted when the issuer changes.
+  - **Done when:** you can sign in on the live site with Google and with Microsoft.
+
+- [ ] **1.8f Your address (M).** Waits for the owner's domain to be renewed. Can be done after exit gate 1, but **before any reader is invited** (Phase 2 onwards).
+  - **Auth0 custom domain: decided, use one** on a subdomain of the owner's domain, so sign-in shows our name and the issuer stays ours if the provider changes (owner, 2026-12-14). Free, but Auth0 asks for a card to verify. Changing the issuer means deleting the test `Identity` rows from 1.8e.
+  - The site's address is `bespoke.nicholasnevins.org`, with DNS at Cloudflare (owner, 2026-12-14). The domain expired, found 2026-12-14. Its records must be **DNS only** (grey cloud), not proxied: Azure's free certificate and Auth0's custom domain both need to see the request themselves.
+  - Connect the domain with a CNAME directly to the app. Microsoft says the app must be running when the free certificate is issued and renewed, and doesn't say whether a sleeping app counts. Check that it renews.
+  - Add the new addresses to `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and the production Auth0 application, and the custom domain's `/login/callback` to the Google and Microsoft clients.
+  - Once HTTPS works on the domain, raise `SECURE_HSTS_SECONDS` from an hour to a year. Decide whether HSTS should cover subdomains, which would affect every other site under the same name.
+  - **Done when:** you can sign in at your real address with Google and with Microsoft, through the Auth0 custom domain.
 
 - [ ] **1.9 Backups (M).** Neon's free plan keeps only a few hours of history.
   - A nightly job dumps the database, **encrypts it before it leaves the job**, and stores it outside Neon (D4). Keep 7 daily and 4 weekly copies.
@@ -318,7 +324,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [ ] **1.10 Errors and uptime (S).** Add an error tracker with personal data and page content removed, and an outside uptime check **every few hours**, not minutes, so it doesn't keep the app awake.
 
 ### Exit gate 1
-- [ ] Two accounts (Google and Microsoft) can sign in on the live site
+- [x] Two accounts (Google and Microsoft) can sign in on the live site
 - [ ] No login token is visible in the browser's storage
 - [ ] A backup has been restored
 - [ ] A first visit after sleeping takes a time you can accept. If not, decide about Oracle now.
@@ -810,3 +816,6 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-13 | 1.8d: migrations run as a Container Apps job in Azure, not on GitHub's machine; GitHub's Azure identity gets a custom role that can't read secrets. |
 | 2026-12-14 | D5 changed: keep the default 5-minute idle timer instead of 30 minutes, during development. Removed from 1.8d's work. |
 | 2026-12-14 | 1.8d ticked. The deploy passes the migration job its full settings on each run (noted under 1.8d). |
+| 2026-12-14 | 1.8e: use an Auth0 custom domain; the site is `bespoke.nicholasnevins.org`, DNS at Cloudflare. |
+| 2026-12-14 | The domain has expired, so 1.8e split: 1.8e is production sign-in on the Azure address; new 1.8f is the address and Auth0 custom domain, due before any reader is invited. |
+| 2026-12-15 | 1.4 and 1.8e ticked: Google and Microsoft sign-in work on the live site through the production Auth0 application. Exit gate 1's first item ticked. |

@@ -68,7 +68,19 @@ Microsoft asks for an Azure account with an active subscription to register an a
 
 Steps 3 to 5 weren't confirmed in the docs. Compare them with the setup guide Auth0 shows on that page.
 
+## 6. Always ask which account
+
+Without this, signing out and choosing Google or Microsoft again signs straight back in to the last account. `scripts/auth0_select_account.py` makes both connections show their account picker (it sets `prompt=select_account` on `google-oauth2` and `windowslive`). Run it once per tenant:
+
+1. In Auth0, go to **Applications > APIs > Auth0 Management API > API Explorer** and copy the token. It has full access to the tenant, so never paste it anywhere else.
+2. From the repo folder, run `python scripts/auth0_select_account.py YOUR_AUTH0_DOMAIN` and paste the token at the hidden prompt. Both connections should print `{"prompt": {"value": "select_account"}}`.
+3. Sign out and in with each provider; each should show "Choose an account".
+4. Delete the **API Explorer Application** from Auth0's Applications list.
+
+Run it again if a connection is recreated, or if its settings are changed in a way that clears the upstream parameters.
+
 ## Before the live site
 
-- Create a second Auth0 application, `Bespoke Library (production)`, with the live addresses. Never reuse the development one. Auth0's free plan has one tenant, so both applications live in it.
+- Create a second Auth0 application, `Bespoke Library (production)`, with the live addresses. Never reuse the development one. Auth0's free plan has one tenant, so both applications live in it. Check the tenant name in the dashboard's top-left corner first: if you're signed in to Auth0 with a different email, you'll be in a different tenant, and Google answers `redirect_uri_mismatch` because its Authorized redirect URI names the other tenant.
+- In the Azure portal, changing a **secret** (such as `oidc-client-secret`) doesn't create a new revision, so the running app keeps the old value. Restart the active revision (Application > Revisions and replicas > Restart) after any secret change. Changing environment variables does create a new revision. A stale or wrong client secret shows "That sign-in was cancelled, or took too long." after Google.
 - **Decide on an Auth0 custom domain before real people sign up.** It changes `OIDC_ISSUER`, and each person's login is stored against that address, so changing it later would make everyone look new.
