@@ -9,8 +9,8 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - **Phase:** 2, Private reading. **Exit gate 1 passed 2026-12-16** (every item checked; how is below). Phase 0 closed 2026-12-10.
 - **Done in Phase 1:** everything but 1.8f, each checked against its "Done when" (how is in this file's Git history). Exit gate 1: login tokens checked on the live site (scripts see only the CSRF cookie, browser storage empty, session cookie HttpOnly with an ID only); the user accepts the 22 to 30 s wake-up and would pay for always-on at real production levels.
 - **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
-- **Blocked:** 1.8f (address and Auth0 custom domain) waits for `nicholasnevins.org` to be renewed; due before any reader is invited. 1.8 stays unticked until then.
-- **Branch:** `exit-gate-1`, from `main` after pull request 17 (1.10 ticked) was merged.
+- **In progress:** 1.8f (address and Auth0 custom domain). Its "Done when" is met: on 2026-12-16 the user signed in at `https://bespoke.nicholasnevins.com` with Google (NNevAuthor) and Microsoft (Bespoke_Admin), and both live logins are stored under issuer `https://login.bespoke.nicholasnevins.com/` (checked in the database). Left: HSTS to a year, written on this branch (tests pass), not merged or checked live yet. Tick 1.8f and 1.8 once the live header shows `max-age=31536000`.
+- **Branch:** `1.8f-address`, from `main` after pull request 18. Uncommitted: roadmap and STATUS, HSTS in `production.py` and its test, custom-domain notes in `docs/SIGN_IN_SETUP.md`.
 
 ## What exists
 
@@ -29,16 +29,17 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - `.github/workflows/publish-image.yml` ("Publish and deploy"): after each merge to `main`, the `publish` job builds the image, runs `scripts/check-container.sh` and pushes `ghcr.io/nevinsn/bespoke-library` tagged with the commit and `main`. The `deploy` job (environment `production`, `azure/login` v3.1.0 pinned by commit, no stored password) runs `scripts/deploy.sh`: starts the migration job with the commit's image for that run only, waits for `Succeeded`, then `az containerapp update --image`, waits until the latest revision is the latest ready one, and checks the home page. Working since run 49342826688 (2026-12-14).
 - Browser protections: `config/csp.py` builds the Content Security Policy for every environment (no inline or outside scripts or styles, so use files in `static/`). HTTPS, HSTS and `__Host-` cookies are in `production.py` only.
 - Backups (`docs/BACKUP_SETUP.md`): `backup.yml` nightly at 10:23 UTC dumps as read-only `bespoke_backup`, encrypts with age v1.3.1 (built by `go install`; the key is post-quantum, `age1pq1`) and uploads to R2 bucket `bespoke-library-backups` (daily 7 days, weekly 28, 7-day lock; card on file with a usage alert). Secrets in GitHub environment `backups` (main only). The private key is with the user only. `scripts/restore_backup.py` restores into the local database and checks the key first.
-- Uptime: `uptime.yml` loads the live home page every 6 hours and records the wake-up time; a failure emails the user. Repo variable `SITE_URL` overrides the address (for 1.8f). No error tracker yet, by decision (roadmap 1.10). Both scheduled workflows go silent if GitHub pauses them after 60 quiet days.
+- Uptime: `uptime.yml` loads the live home page every 6 hours and records the wake-up time; a failure emails the user. Repo variable `SITE_URL` overrides the address. No error tracker yet, by decision (roadmap 1.10). Both scheduled workflows go silent if GitHub pauses them after 60 quiet days.
 
 ## Next step
 
-1. Commit this branch when asked (`Pass exit gate 1`), and the user merges it.
-2. Then **Phase 2, task 2.1 (content models)**: read roadmap Phase 2 and the Reference: data model section first. 1.8f (address, Auth0 custom domain) is still blocked on the domain renewal and must be done before any reader is invited.
+1. When the user asks: commit (`1.8f Move to bespoke.nicholasnevins.com`), push, open a pull request; the user merges, which deploys.
+2. Check `curl -sI https://bespoke.nicholasnevins.com/` shows `strict-transport-security: max-age=31536000` (no includeSubDomains), then tick 1.8f and 1.8 in the roadmap with a change-log line, on a small follow-up branch.
+3. Then Phase 2, task 2.1 (content models) on branch `2.1-content-models`: read roadmap Phase 2 and Reference: data model first.
 
-Live address: `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`. Every `Identity` made there now is test data, deleted in 1.8f when the issuer changes. Microsoft's client secret in Entra expires; the user was asked to put the date in their calendar.
+Live address: `https://bespoke.nicholasnevins.com` (Azure's own address still answers, but sign-in there no longer works). Sign-in goes through `https://login.bespoke.nicholasnevins.com`. Bespoke_Admin is admin and author (`set_role`, 2026-12-16). Microsoft's client secret in Entra expires; the user was asked to put the date in their calendar.
 
-The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, at `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`, ¼ CPU, 0.5 Gi, ingress on port 8000 (HTTPS only), scale 0 to 1, default 5-minute idle timer. Each merge to `main` deploys the commit's image. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct) and `oidc-client-secret` (the production Auth0 application's). **After changing any secret, restart the active revision**: secret changes don't make a new revision, so the app keeps the old value. Migration job `bespoke-library-migrate` holds secret `migration-database-url` (owner, direct); the deploy passes it the command and settings on each run. GitHub's identity `bespoke-library-deploy` has the custom role `Bespoke Library deployer` (17 actions, no secret reading). Portal gotcha: on a job's Containers page, the side panel's Save only makes a draft; the toolbar's **Apply** stores it.
+The app is `bespoke-library` in resource group `bespoke-library`, environment `bespoke-library-env`, all West US 2, Azure address `https://bespoke-library.salmondune-67f9961e.westus2.azurecontainerapps.io`, custom domain `bespoke.nicholasnevins.com` (managed certificate), ¼ CPU, 0.5 Gi, ingress on port 8000 (HTTPS only), scale 0 to 1, default 5-minute idle timer. Each merge to `main` deploys the commit's image. Secrets: `secret-key`, `database-url` (`bespoke_app`, direct) and `oidc-client-secret` (the production Auth0 application's). **After changing any secret, restart the active revision**: secret changes don't make a new revision, so the app keeps the old value. Migration job `bespoke-library-migrate` holds secret `migration-database-url` (owner, direct); the deploy passes it the command and settings on each run. GitHub's identity `bespoke-library-deploy` has the custom role `Bespoke Library deployer` (17 actions, no secret reading). Portal gotcha: on a job's Containers page, the side panel's Save only makes a draft; the toolbar's **Apply** stores it.
 
 The app uses Neon's direct address. If it ever uses the pooled one, set `DISABLE_SERVER_SIDE_CURSORS = True`.
 
@@ -46,13 +47,15 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 ## Waiting on the user
 
+- [ ] Set repo variable `SITE_URL` to `https://bespoke.nicholasnevins.com` so the uptime check uses the new address (Claude can do it with `gh` if asked).
+- [ ] Optional: remove the Azure address from `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, since sign-in no longer works there.
 - [ ] Optional: delete the merged branches on GitHub (1.1 to 1.8b, and `1.8c-azure`). `throwaway-failing-test` is gone (`git ls-remote`, 2026-12-13).
-- [ ] Optional: the local database now holds a restored copy of live data (3 users, 2026-12-16); `manage.py flush` clears it when no longer wanted.
+- [ ] Optional: the local database holds a restored copy of the old live test accounts (3 users); `manage.py flush` clears it.
 - [ ] Before readers come: if Google's app is still "Testing", decide whether to publish it (basic sign-in scopes usually need no review).
-- [ ] For 1.8f: renew `nicholasnevins.org` (costs money) before any reader is invited; Cloudflare may still hold `bespoke` records from the attempt.
 
 ## Watch for
 
+- **Certificate renewal:** the site's managed certificate expires 2027-06-16. Check in late May 2027 that Azure renewed it, since Microsoft doesn't say whether a sleeping app can renew.
 - **In 1.8:** `SECURE_PROXY_SSL_HEADER` is set. Microsoft's docs say Container Apps overwrites `X-Forwarded-Proto`, which makes that safe (read 2026-12-11); check again before using any other host. Default health probes are TCP, so they aren't affected by the HTTPS redirect. An HTTP probe would be.
 - **Oracle:** if the stopped instance is restarted, the old API may start with it and be reachable by IP; disable its services first. Why it stopped is unknown, and the user has no dashboard access for now; find out before choosing it as the fallback host.
 
@@ -82,8 +85,8 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 Newest first, 5 at most.
 
+- **2026-12-16 (2):** User bought `nicholasnevins.com` (Cloudflare DNS). Site moved to `bespoke.nicholasnevins.com` (Azure managed certificate, Pending for 25+ minutes), Auth0 custom domain `login.bespoke.nicholasnevins.com`, issuer switched. Deleted the 3 live test accounts (user's choice); the user signed in with Google and Microsoft; Bespoke_Admin made admin and author. HSTS raised to a year on the branch.
 - **2026-12-16:** Account picker checked (pull request 11). 1.9 backups built and set up (pull requests 12, 14, 15): R2, a post-quantum age key, read-only Neon role; first run restored locally (3 users) and signed in to. 1.10 uptime check (16, 17); error tracker deferred. Exit gate 1 passed after checking browser storage on the live site; Phase 2 begins.
 - **2026-12-15:** User created the production Auth0 application and set its values in Azure. Two snags: the user was first signed in to Auth0 with another email, so the app was in a different tenant (Google `redirect_uri_mismatch`); then the new secret needed a revision restart. Then the production application, with its own secret (another restart), and Microsoft through an Entra app registration. Google and Microsoft sign-in work live; 1.4 and 1.8e ticked. Wrote the account-picker script; paused before the user ran it. Both gotchas added to `docs/SIGN_IN_SETUP.md`.
 - **2026-12-14 (3):** Failed-migration test passed (broken secret, deploy stopped before updating the app, secret restored). 1.8d ticked, merged as pull request 10, deployed as revision `0000004`. Started 1.8e: user chose an Auth0 custom domain and `bespoke.nicholasnevins.org`, then found the domain had expired, so the roadmap split off 1.8f. Stopped before creating the production Auth0 application; the walkthrough is Next step 1 to 4.
 - **2026-12-14 (1):** User kept the 5-minute idle timer (D5 updated). Wrote the 1.8d deploy job and `scripts/deploy.sh`, and tested its decisions with a fake `az`; a bug that ended the success path early was found and fixed. Not run on Azure yet.
-- **2026-12-13:** Confirmed `throwaway-failing-test` is gone. User finished the Container App (secrets, environment variables, scale). Checked the live home page, admin styles and sleep from here, and ticked 1.8c. Found the idle-timer setting (`cooldownPeriod`); the user moved it to 1.8d. User merged pull request 7. Started 1.8d on `1.8d-deploy`; the user chose an Azure migration job and a custom role. User created the migration job (ran successfully once the edit was applied), the managed identity with its federated credential, the custom role, and the `production` GitHub environment.
