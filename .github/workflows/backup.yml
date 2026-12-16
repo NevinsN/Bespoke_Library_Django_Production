@@ -43,10 +43,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install age
+      - name: Install age v1.3.1
+        # The backup key is post-quantum (age1pq1...), which needs age 1.3 or
+        # newer; Ubuntu's package is older. go install checks the download
+        # against Go's public checksum database (sum.golang.org).
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends age
+          go install filippo.io/age/cmd/age@v1.3.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          "$(go env GOPATH)/bin/age" --version
       - name: Dump, encrypt and upload
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
