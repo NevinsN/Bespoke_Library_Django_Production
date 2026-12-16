@@ -41,7 +41,7 @@ Open a new terminal so `age` is on PATH, go to a folder **outside this repo**, a
 age-keygen -o bespoke-backup-key.txt
 ```
 
-It prints `Public key: age1...`. That public key goes to GitHub in step 4.
+It prints `Public key: age1pq1...`, about 2,000 characters long. That public key goes to GitHub in step 4. Recent versions of age make post-quantum keys (`age1pq1`), which need age 1.3 or newer to encrypt and decrypt; the workflow installs v1.3.1 for that reason.
 
 The file holds the private key. Store its whole contents in your password manager, and a second copy somewhere offline, such as a USB stick. Then delete the file from this PC; put it back only to restore.
 
