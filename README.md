@@ -37,6 +37,8 @@ uv run python manage.py set_role <username> --admin --author
 
 `--no-admin` and `--no-author` take it away again.
 
+The live database is backed up every night. Setting that up, and restoring a backup to your own database, is in [docs/BACKUP_SETUP.md](docs/BACKUP_SETUP.md).
+
 ## Check that everything works
 
 With the database running:

@@ -1,8 +1,10 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
-# Postgres's error code for "permission denied".
+# Postgres's error codes for "permission denied" and "this session is read-only".
 INSUFFICIENT_PRIVILEGE = "42501"
+READ_ONLY_TRANSACTION = "25006"
+REFUSED = {INSUFFICIENT_PRIVILEGE, READ_ONLY_TRANSACTION}
 
 
 class _Undo(Exception):
@@ -14,6 +16,13 @@ class Command(BaseCommand):
         "Check that the database user can read tables but can't create or change them. "
         "Run it with the app's DATABASE_URL. Every change it tries is rolled back."
     )
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--read-only",
+            action="store_true",
+            help="Also check that it can't add, change or delete rows (the backup role).",
+        )
 
     def handle(self, *args, **options):
         with connection.cursor() as cursor:
@@ -38,6 +47,18 @@ class Command(BaseCommand):
             raise CommandError(f"{user} can {', '.join(allowed)}. Nothing was kept.")
         self.stdout.write(f"ok: {user} can't create, change, empty or delete tables")
 
+        if options["read_only"]:
+            row_attempts = {
+                "add rows": "INSERT INTO django_migrations (app, name, applied) "
+                "VALUES ('check_database_role', 'check', now())",
+                "change rows": "UPDATE django_migrations SET name = name",
+                "delete rows": "DELETE FROM django_migrations",
+            }
+            allowed = [name for name, sql in row_attempts.items() if self._is_allowed(sql)]
+            if allowed:
+                raise CommandError(f"{user} can {', '.join(allowed)}. Nothing was kept.")
+            self.stdout.write(f"ok: {user} can't add, change or delete rows")
+
     def _is_allowed(self, sql):
         """Try sql, always roll it back, and say whether Postgres allowed it."""
         refused = False
@@ -47,7 +68,7 @@ class Command(BaseCommand):
                     cursor.execute(sql)
                 except Exception as error:
                     code = getattr(getattr(error, "__cause__", None), "sqlstate", None)
-                    if code != INSUFFICIENT_PRIVILEGE:
+                    if code not in REFUSED:
                         raise
                     refused = True
                 raise _Undo

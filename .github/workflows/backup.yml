@@ -1,0 +1,59 @@
+# Nightly backup of the live database to Cloudflare R2 (roadmap 1.9).
+#
+# The work is in scripts/backup.sh: a read-only database role dumps the data,
+# age encrypts it to a public key, and it's uploaded with a key that only works
+# on the backup bucket. The private key that decrypts backups is kept offline.
+#
+# The secrets live in this repo's "backups" environment, which only main can use
+# (set on github.com), so a workflow changed on another branch can't read them.
+#
+# A failed run emails the repo owner. GitHub pauses scheduled workflows in a
+# repo with no activity for 60 days, and that is silent: check now and then that
+# the newest file in the bucket is recent.
+name: Nightly backup
+
+on:
+  schedule:
+    # 10:23 UTC is 2:23 in the morning Pacific (3:23 in summer). Minutes past
+    # the hour are less busy, so the run starts closer to on time.
+    - cron: "23 10 * * *"
+  # Lets you run it by hand from the Actions tab, for example before a risky change.
+  workflow_dispatch:
+    inputs:
+      weekly:
+        description: Also keep this copy as a weekly one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up the database
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: backups
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends age
+      - name: Dump, encrypt and upload
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          WEEKLY: ${{ inputs.weekly }}
+        run: bash scripts/backup.sh

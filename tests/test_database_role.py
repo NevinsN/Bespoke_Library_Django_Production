@@ -95,3 +95,27 @@ def test_keeps_nothing_it_tried():
         assert cursor.fetchone() == (None, "django_migrations")
         cursor.execute("SELECT count(*) FROM django_migrations")
         assert cursor.fetchone()[0] > 0
+
+
+def test_read_only_passes_for_a_role_that_can_only_read(capsys):
+    run_as(
+        "test_backup_role",
+        [
+            "GRANT USAGE ON SCHEMA public TO {role}",
+            "GRANT SELECT ON ALL TABLES IN SCHEMA public TO {role}",
+        ],
+    )
+    call_command("check_database_role", "--read-only")
+    assert "ok: test_backup_role can't add, change or delete rows" in capsys.readouterr().out
+
+
+def test_read_only_fails_for_a_role_that_can_change_rows():
+    run_as(
+        "test_app_role",
+        [
+            "GRANT USAGE ON SCHEMA public TO {role}",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {role}",
+        ],
+    )
+    with pytest.raises(CommandError, match="can add rows, change rows, delete rows"):
+        call_command("check_database_role", "--read-only")
