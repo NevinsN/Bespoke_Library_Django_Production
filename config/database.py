@@ -33,6 +33,11 @@ def database_from_url(url):
         "PASSWORD": unquote(parts.password or ""),
         "HOST": parts.hostname,
         "PORT": str(port or ""),
+        # Send values separately from the SQL. Postgres logs the SQL of a failed
+        # statement in full, and would otherwise log whole chapters with it.
+        # Every environment uses this, because it changes how some queries behave:
+        # one that groups by an expression containing a value can fail (Django #34255).
+        "OPTIONS": {"server_side_binding": True},
     }
 
 

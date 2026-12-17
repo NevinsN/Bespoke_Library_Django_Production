@@ -3,6 +3,7 @@
 *
 !accounts
 !config
+!library
 !templates
 !manage.py
 !pyproject.toml

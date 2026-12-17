@@ -4,7 +4,7 @@ This is the working plan for rebuilding Bespoke Library in Django and taking it 
 
 - **Version:** 2 (2026-12-10). Replaces the plan to repair the Flask app.
 - **Status:** Final. Change it through the [change log](#change-log) as things are learned.
-- **Where we are:** Phase 2. Exit gate 0 passed on 2026-12-10, exit gate 1 on 2026-12-16. 1.8f (your address) is still open and must be done before any reader is invited.
+- **Where we are:** Phase 2. Exit gate 0 passed on 2026-12-10, exit gate 1 on 2026-12-16. Phase 1 is complete, 1.8f included.
 
 ## Contents
 
@@ -89,7 +89,7 @@ Tasks have IDs such as `2.3`. Use them in branch names and commits. Tick a box w
 
 ### Numbered decisions
 
-The rest of the plan refers to these by number. D1 and D6 were confirmed by the owner. The others are defaults adopted when the plan was finalized, and can be changed until the task shown.
+The rest of the plan refers to these by number. D1, D4, D5, D6 and D7 were confirmed by the owner. The others are defaults adopted when the plan was finalized, and can be changed until the task shown.
 
 | # | Question | Decision | Status | Used in |
 |---|---|---|---|---|
@@ -99,6 +99,7 @@ The rest of the plan refers to these by number. D1 and D6 were confirmed by the 
 | **D4** | Where do backups go? | Encrypted, in Cloudflare R2 (10 GB-month free). Cloudflare may ask for a card before the first bucket; if so, set a usage alert, since charges above the free limits would be real. | Confirmed 2026-12-16 | 1.9 |
 | **D5** | Stay awake on a schedule? | No. Keep Azure's default 5-minute idle timer for now; a slower first page is fine during development. Reconsider a longer one (`cooldownPeriod`) before readers arrive, and review after a month of use. | Confirmed 2026-12-14 | Gate 4 |
 | **D6** | Can admins read other authors' private work? | Only after entering a reason, which is logged and shown to the author | Confirmed 2026-12-10 | 5.1 |
+| **D7** | How do standalone books work? | A book's series is optional, and a book without one is standalone, shared only by book or draft. Only that link decides it, never a name: no placeholder series, and "Standalone" is an ordinary series name. One book table. The owner converts either way by changing the link, so the book keeps its ID and everything attached. | Confirmed 2026-12-17 | 2.1, 2.3, 2.5, 3.2 |
 
 **Sign-in methods, in order (D1)**
 
@@ -269,7 +270,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 - [x] **1.7 Tests on every pull request (S).** GitHub Actions runs linting, tests against real Postgres, a missing-migration check and a dependency vulnerability scan. Protect `main` so they must pass.
 
-- [ ] **1.8 Deploy (L).** Split into five parts. Tick this when all five are done.
+- [x] **1.8 Deploy (L).** Split into six parts. Tick this when all six are done.
   - **Done when:** merging to `main` deploys, and you can sign in at your real address.
 
 - [x] **1.8a The container (M).** Needs no accounts.
@@ -307,7 +308,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - It uses the tenant's own Auth0 address as the issuer until 1.8f, so every `Identity` made before then is test data, to be deleted when the issuer changes.
   - **Done when:** you can sign in on the live site with Google and with Microsoft.
 
-- [ ] **1.8f Your address (M).** Can be done after exit gate 1, but **before any reader is invited** (Phase 2 onwards).
+- [x] **1.8f Your address (M).** Can be done after exit gate 1, but **before any reader is invited** (Phase 2 onwards).
   - **Auth0 custom domain: decided, use one** on a subdomain of the owner's domain, so sign-in shows our name and the issuer stays ours if the provider changes (owner, 2026-12-14). Free, but Auth0 asks for a card to verify. Changing the issuer means deleting the test `Identity` rows from 1.8e.
   - The site's address is `bespoke.nicholasnevins.com`, and Auth0's custom domain is `login.bespoke.nicholasnevins.com`, with DNS at Cloudflare (owner, 2026-12-16; this replaces `nicholasnevins.org`, which had expired). Its records must be **DNS only** (grey cloud), not proxied: Azure's free certificate and Auth0's custom domain both need to see the request themselves.
   - Connect the domain with a CNAME directly to the app. Microsoft says the app must be running when the free certificate is issued and renewed, and doesn't say whether a sleeping app counts. Check that it renews.
@@ -338,16 +339,18 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 **Goal:** invited readers can read your work, and nobody else can. You load content with the Django admin for now.
 
-- [ ] **2.1 Content models (M).** Series, manuscripts, drafts, chapters and revisions, from the [data model](#reference-data-model).
-  - Series names are unique **per author**, so everyone can have a "Standalone".
+- [x] **2.1 Content models (M).** Series, manuscripts, drafts, chapters and revisions, from the [data model](#reference-data-model).
+  - Series names are unique **per author**, so two authors can use the same name.
+  - A book's series is optional, and empty means standalone (D7). No series name is special.
   - New chapters are hidden and new drafts are private.
   - **Done when:** the database itself rejects duplicates, not just the forms.
 
-- [ ] **2.2 Seed data (S).** A command creates an admin, two authors, three readers, and books covering every case: hidden, upcoming, public, force-hidden and series-level access.
+- [ ] **2.2 Seed data (S).** A command creates an admin, two authors, three readers, and books covering every case: hidden, upcoming, public, force-hidden, standalone, series-level access, and a series that happens to be named "Standalone".
 
 - [ ] **2.3 The access module (L).** This is the most important code in the project.
   - One module answers "what may this user do with this thing?" and "which things can this user see?". Every page, API and download uses it.
   - It follows the [access rules](#reference-access-rules) exactly.
+  - A standalone book gets nothing from the series level (D7). **Find series grants by starting from the book** (`series__manuscripts=book`), which matches nothing for a standalone one. Never `filter(series=book.series)`: when that's empty it matches every book-level and draft-level grant, and every author's standalone books. A test proves that someone with a grant on one standalone book can't open another.
   - Pages fetch content only through it: `Chapter.objects.visible_to(user)`, never `Chapter.objects.get(...)`.
   - **Done when:** one test covers every cell of the access table, at all three grant levels.
 
@@ -362,6 +365,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [ ] **2.5 The reader (M).**
   - Library, chapter list and reading page as Django templates. Bring over what worked: the clean layout, dark and sepia themes, footnote popups and saved position.
   - Convert markdown on the server, then clean it with `nh3` using a short list of allowed tags.
+  - The library groups books by series ID, never by name. A standalone book shows no series line (D7).
   - Next and previous skip chapters this reader can't open.
   - Save progress on the server, so it follows readers across devices.
   - Pages with manuscript text are sent with `Cache-Control: private, no-store`.
@@ -402,6 +406,10 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - **Done when:** a Studio page lists your books from the API.
 
 - [ ] **3.2 Create and organize (M).** Create, rename and arrange series, books and drafts. Delete asks for typed confirmation and can be undone for 30 days.
+  - A new book asks "Part of a series?", off by default. Nothing about a series is asked or filled in unless it's turned on (D7).
+  - An existing book has **Convert to Series** or **Convert to Standalone**. A standalone book shows no series field and no series sharing.
+  - Convert to Series asks for a name: one of the author's series, or a new one. Creating and moving happen in one transaction.
+  - Before converting or moving, say who will gain or lose access, because the book follows its series' grants and open invites. Joining a shared series shows the book to that series' readers at once.
 
 - [ ] **3.3 Upload chapters (L).**
   - Markdown and text files, several at once, or a ZIP. Edit titles and order before saving.
@@ -413,7 +421,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 
 - [ ] **3.4 Arrange and publish (M).** Drag to reorder, with a keyboard alternative. Set chapters to hidden, upcoming or published, one at a time or all together. "Preview as reader" shows exactly what they'd see.
 
-- [ ] **3.5 Readers panel (M).** For each series, book and draft: who has access, at what level, since when and when they last read. Create and revoke invites, and remove readers. If someone also has access at another level, say so.
+- [ ] **3.5 Readers panel (M).** For each series, book and draft: who has access, at what level, since when and when they last read. Create and revoke invites, and remove readers. If someone also has access at another level, say so. Standalone books have no series-level controls (D7).
 
 - [ ] **3.6 Access history for authors (S).** A filterable list of who opened what and when, for your own books.
 
@@ -441,6 +449,7 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
 - [ ] **4.4 New drafts (M).** Start an empty draft, or copy an earlier one. Copying brings the chapters as hidden, but not comments or draft-level access.
 
 - [ ] **4.5 Where readers stop (S).** Readers who opened and finished each chapter, as a simple table.
+  - With server-side binding, grouping by an expression that contains a value can fail (Django #34255). Group by plain columns, and test against Postgres.
 
 - [ ] **4.6 Profile (S).** Username, reading history and comments. Every number comes from one tested query.
 
@@ -565,13 +574,13 @@ Every table has a UUID primary key and a created date unless noted.
 | **User** | `username`, `is_author`, `is_staff`, `suspended_at` | No email or password. Username is unique ignoring capitals. |
 | **Identity** | `user`, `issuer`, `subject`, `last_used` | Unique on (`issuer`, `subject`). This is the only place an Auth0 ID is stored. |
 | **ContactEmail** (Phase 5) | `user`, `email_encrypted` | Exists only while notifications are on |
-| **Series** | `owner`, `name` | Unique on (`owner`, name ignoring capitals) |
-| **Manuscript** | `series`, `owner`, `title`, `pen_name`, `deleted_at` | Same owner as its series |
+| **Series** | `owner`, `name` | Unique on (`owner`, name ignoring capitals). No spaces at either end. No name is special. |
+| **Manuscript** | `series`, `owner`, `title`, `pen_name`, `deleted_at` | `series` is optional: empty means standalone (D7). Otherwise, same owner as its series. |
 | **Draft** | `manuscript`, `name`, `is_public`, `comments_enabled`, `downloads_enabled`, `visible_mark`, `force_hidden_at` | Private, comments on, downloads off, mark on |
 | **Chapter** | `draft`, `title`, `position`, `status`, `current_revision` | Status is hidden, upcoming or published. Unique on (`draft`, `position`), checked at the end of the transaction so reordering works. |
-| **ChapterRevision** | `chapter`, `number`, `markdown`, `word_count`, `created_by` | Never edited; a change makes a new one |
+| **ChapterRevision** | `chapter`, `number`, `markdown`, `word_count`, `created_by` | Never edited (the database refuses); a change makes a new one. At most 1,000,000 characters. |
 | **Grant** | `user`, exactly one of `series`/`manuscript`/`draft`, `role`, `granted_by`, `revoked_at` | One active grant per user per thing. The database enforces "exactly one". |
-| **Invite** | `token_hash`, target as in Grant, `expires_at`, `max_uses`, `uses`, `revoked_at` | Gives reader access only |
+| **Invite** | `token_hash`, target as in Grant, `expires_at`, `max_uses`, `uses`, `revoked_at` | Gives reader access only. |
 | **Comment** | `revision`, `reader`, `category`, `note`, `quote`, `before`, `after`, `status` | Quote is stored without hidden characters |
 | **Progress** | `user`, `draft`, `chapter`, `percent` | One per user per draft |
 | **AccessEvent** | `user`, `revision`, `kind`, `at`, `mark_code` | Kind is sent, finished or downloaded. Can't be edited. Removed after D2. |
@@ -582,7 +591,7 @@ Deleted books are hidden at once and erased after 30 days. Copies remain in back
 
 ## Reference: access rules
 
-**Finding someone's role:** collect their active grants on the draft, its manuscript and its series. The highest wins: owner > author > reader. Draft grants can only be reader. A public draft gives every signed-in user reader access to that draft (D3).
+**Finding someone's role:** collect their active grants on the draft, its manuscript and its series. The highest wins: owner > author > reader. Draft grants can only be reader. A standalone book has no series, so only the first two count (D7). A public draft gives every signed-in user reader access to that draft (D3).
 
 | Action | Reader | Author | Owner | Admin |
 |---|:-:|:-:|:-:|:-:|
@@ -598,7 +607,7 @@ Deleted books are hidden at once and erased after 30 days. Copies remain in back
 | Change draft settings | – | – | ✓ | – |
 | Invite and remove readers | – | – | ✓ | – |
 | See access history | – | – | ✓ | With a reason |
-| Rename or delete books and drafts | – | – | ✓ | – |
+| Rename or delete books and drafts, convert or move books between series | – | – | ✓ | – |
 | Suspend users, force-hide drafts | – | – | – | ✓ |
 
 "Author" here means a co-author given access to someone's book. "Admin" applies to *other people's* books; on your own, you're the owner. Until 5.1 is built, admins can't open other people's private work at all.
@@ -655,7 +664,8 @@ Deleted books are hidden at once and erased after 30 days. Copies remain in back
 
 **Data**
 - Encrypt emails with a key kept outside the database. Support two keys at once so they can be changed.
-- Never log emails, tokens, invite links, comment text or manuscript text.
+- Never log emails, tokens, invite links, comment text or manuscript text. Postgres errors quote the refused row, so log errors only through the formatter in `config/logs.py`.
+- Values travel separately from the SQL (`server_side_binding`, in every environment), because hosts and Postgres keep SQL text. Never build SQL with manuscript text, or any user's text, inside it. When changing database host, check that its logs don't quote failed rows.
 - Error pages show a reference number, never technical details.
 
 **Requests**
@@ -676,7 +686,7 @@ Each was a real fault in the Flask version. Each becomes a permanent test in the
 |---|---|---|
 | Nobody could choose a username, because the page expected a field the API didn't send | A new person can sign up, start to finish | 1.4, 4.7 |
 | Suspended users could keep reading | Suspension works on the next request | 1.5 |
-| Only one author could have a "Standalone" series | Two authors can use the same series name | 2.1 |
+| Only one author could have a "Standalone" series | Two authors can each have standalone books, or use the same series name | 2.1 |
 | Public drafts were listed but wouldn't open | Anything listed can be opened | 2.3 |
 | Series-level access didn't open books | Access works at all three levels | 2.3 |
 | Force-hidden drafts could still be read | Readers are blocked at once | 2.3 |
@@ -828,3 +838,7 @@ Sources: [Container Apps pricing](https://azure.microsoft.com/en-us/pricing/deta
 | 2026-12-16 | 1.10 ticked: the uptime check passed on GitHub, and a forced failure emailed the owner. The error tracker stays deferred. |
 | 2026-12-16 | Exit gate 1 passed. Signed in on the live site, scripts see only the CSRF cookie and browser storage is empty; the session cookie is HttpOnly and holds only an ID. The owner accepts a 22 to 30 second first visit for now. Phase 2 begins; 1.8f stays open until before readers are invited. |
 | 2026-12-16 | 1.8f: the owner bought `nicholasnevins.com`. The site moves to `bespoke.nicholasnevins.com`, sign-in to `login.bespoke.nicholasnevins.com` (DNS at Cloudflare). HSTS: this site only, a year, no preload. |
+| 2026-12-16 | 1.8f and 1.8 ticked: signed in at `bespoke.nicholasnevins.com` with Google and Microsoft through `login.bespoke.nicholasnevins.com` (logins stored under the new issuer), and the live site sends a one-year HSTS header. The certificate's renewal is checked before 2027-06-16. |
+| 2026-12-17 | 2.1 ticked: tests show Postgres itself refusing duplicates. Added while building it: series names can't start or end with spaces, a revision holds at most 1,000,000 characters, and the live logs leave out the rows that database errors quote. People with writing can't be deleted until 6.2 decides how. |
+| 2026-12-17 | D7 (owner, after two earlier versions that day): a book's series is optional and nothing depends on a series name, so "Standalone" is an ordinary name. One book table, chosen over separate stores for standalone and series books. 2.1, 2.2, 2.3, 2.5, 3.2 and the data model updated. |
+| 2026-12-17 | Server-side binding turned on in every environment (owner), so manuscript text isn't in the SQL that hosts and Postgres keep. Neon's settings, read that day, already left failed statements and row details out of its error log; a default Postgres logs both. |

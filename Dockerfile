@@ -19,7 +19,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     DATABASE_URL=postgres://build@build.invalid/build \
     OIDC_ISSUER=https://build.invalid/ OIDC_CLIENT_ID=build OIDC_CLIENT_SECRET=build \
     .venv/bin/python manage.py collectstatic --noinput \
-    && .venv/bin/python -m compileall -q accounts config
+    && .venv/bin/python -m compileall -q accounts config library
 
 
 FROM python:3.12-slim-trixie

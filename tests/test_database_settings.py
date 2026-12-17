@@ -1,7 +1,13 @@
 """Development and tests must never connect to a database that isn't local."""
 
+import os
+import subprocess
+import sys
+
 import pytest
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.db import connection
 
 from config.database import database_from_url, local_database_from_env
 
@@ -32,3 +38,43 @@ def test_errors_never_show_the_password():
     with pytest.raises(ImproperlyConfigured) as error:
         database_from_url("postgres://user:hunter/two@localhost/name")
     assert "hunter" not in str(error.value)
+
+
+@pytest.mark.django_db
+def test_values_are_sent_separately_from_the_sql():
+    # Postgres logs the SQL of a failed statement, so manuscript text mustn't be in it.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_query(), %s::text", ["violet otters"])
+        sql, value = cursor.fetchone()
+    assert value == "violet otters"
+    assert "violet otters" not in sql
+
+
+def test_production_sends_values_separately_and_still_checks_the_certificate():
+    script = """
+import django
+django.setup()
+from django.db import connection
+options = connection.settings_dict["OPTIONS"]
+cursor = connection.get_connection_params()["cursor_factory"]
+print(cursor.__name__, options["sslmode"], bool(options["sslrootcert"]))
+"""
+    production = {
+        "DJANGO_SETTINGS_MODULE": "config.settings.production",
+        "SECRET_KEY": "invented-for-this-test",
+        "ALLOWED_HOSTS": "books.example.com",
+        "CSRF_TRUSTED_ORIGINS": "https://books.example.com",
+        "DATABASE_URL": "postgres://user:pass@db.example.com/name",
+        "OIDC_ISSUER": "https://login.example.com/",
+        "OIDC_CLIENT_ID": "test-client",
+        "OIDC_CLIENT_SECRET": "test-only-secret",
+    }
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", script],
+        cwd=settings.BASE_DIR,
+        env={**os.environ, **production},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == ["ServerBindingCursor", "verify-full", "True"]
