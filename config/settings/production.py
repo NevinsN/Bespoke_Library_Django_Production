@@ -48,16 +48,22 @@ CSRF_TRUSTED_ORIGINS = _split_list(os.environ["CSRF_TRUSTED_ORIGINS"])
 OIDC_ISSUER = os.environ["OIDC_ISSUER"].strip()
 OIDC_CLIENT_ID = os.environ["OIDC_CLIENT_ID"].strip()
 OIDC_CLIENT_SECRET = os.environ["OIDC_CLIENT_SECRET"].strip()
+_database = database_from_url(os.environ["DATABASE_URL"])
 DATABASES = {
     "default": {
-        **database_from_url(os.environ["DATABASE_URL"]),
+        **_database,
         "CONN_MAX_AGE": 60,
         # Neon closes connections when it goes to sleep, so test one before reusing it.
         "CONN_HEALTH_CHECKS": True,
         # The database is reached over the internet. "verify-full" encrypts the
         # connection and also checks that it's really our database answering,
         # using certifi's list of trusted certificate authorities.
-        "OPTIONS": {"sslmode": "verify-full", "sslrootcert": certifi.where()},
+        # Added to the options from config/database.py, which mustn't be lost.
+        "OPTIONS": {
+            **_database["OPTIONS"],
+            "sslmode": "verify-full",
+            "sslrootcert": certifi.where(),
+        },
     }
 }
 
@@ -77,11 +83,13 @@ MIDDLEWARE.insert(  # noqa: F405
 )
 
 # Print warnings and errors, which is where the host collects logs from. Without
-# this, Django prints nothing in production, not even crashes.
+# this, Django prints nothing in production, not even crashes. The formatter
+# removes the rows that database errors quote (see config/logs.py).
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {"private": {"()": "config.logs.PrivateTextFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "private"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {
         "django": {"handlers": [], "level": "WARNING"},
