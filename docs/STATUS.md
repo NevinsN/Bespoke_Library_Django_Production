@@ -2,15 +2,16 @@
 
 Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_ROADMAP.md](LAUNCH_ROADMAP.md).
 
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-21
 
 ## Now
 
 - **Phase:** 2, Private reading. **Exit gate 1 passed 2026-12-16**, and all of Phase 1 is done. Phase 0 closed 2026-12-10.
 - **Done in Phase 1:** everything, each checked against its "Done when" (how is in this file's Git history). Exit gate 1: login tokens checked on the live site (scripts see only the CSRF cookie, browser storage empty, session cookie HttpOnly with an ID only); the user accepts the 22 to 30 s wake-up and would pay for always-on at real production levels.
 - **Azure billing:** the subscription is a "Microsoft Azure Plan" (pay-as-you-go), with no spending limit, so charges would be real.
-- **2.1, content models: built and ticked 2026-12-17, committed for a pull request, not merged or deployed.** Checked locally: 183 tests on Postgres (duplicates refused through plain SQL too); removing each main safeguard makes a test fail; upgrade, limited app and backup logins, dump and restore, and reverse rehearsed on throwaway databases; container check and dependency audit pass.
-- **Branch:** `2.1-content-models`, from `main` at pull request 19, with its pull request (`gh pr list --head 2.1-content-models`). It also carries the 1.8f ticks; the local `1.8f-tick` branch has no commits and isn't needed.
+- **2.1, content models: merged (pull request 20, `8a8e4ba`) and deployed 2026-12-17** by run 50142865021, revision `bespoke-library--0000020`. Checked afterwards on Neon as `bespoke_app`, read-only: migrations 0001 to 0003 applied; columns, constraints, indexes and trigger identical to local; the merged code reads all five tables (empty) and does user, identity and session lookups with server-side binding. By the grants, `bespoke_app` has only row rights and `bespoke_backup` only SELECT on them; no write was tried live. Home page, admin redirect and HTTPS redirect checked. **Post-deploy nightly backup succeeded** (run `50337221363`, 2026-12-18 16:22 UTC).
+- **Pending sign-in cancel & expiry fix (on `2.1-deploy-status`):** on `/sign-in/username/`, the pending session cookie now expires on browser close (`set_expiry(0)`, restored to normal on login), and a **Cancel** button (`POST /sign-in/cancel/`) flushes pending state and ends the provider's session too.
+- **Branch:** `2.1-deploy-status`, from `main` at `8a8e4ba`, holding this STATUS update and the cancel/expiry fix. `2.1-content-models` is merged: don't commit to it. The local `1.8f-tick` branch has no commits of its own and isn't needed.
 
 ## What exists
 
@@ -18,8 +19,9 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 - Packages: Django 6.1, `psycopg` 3, Authlib with `requests`, Gunicorn, WhiteNoise and `certifi`. Dev only: `ruff` (with security checks on), `pytest`, `pytest-django` and `python-dotenv`.
 - `config/settings/`: `base`, `development` (default for `manage.py`), `test` (used by `pytest`), `production` (default for `wsgi.py` and `asgi.py`).
 - `docker-compose.yml`: Postgres 18 on `127.0.0.1:5433` (5432 is taken on this PC). `config/database.py` refuses non-local databases in development and tests. Copy `.env.example` to `.env`.
-- `README.md` has the setup steps, and `docs/SIGN_IN_SETUP.md` the Auth0 ones. `tests/` has 183 tests. `.github/workflows/checks.yml` runs them on pull requests.
-- Sign-in: `accounts/oidc.py` (Authlib), `accounts/views.py`, `accounts/forms.py` (reserved usernames), plain unstyled pages in `templates/`. An account is created only once a username is chosen. No login token is stored, even on the server; sign-out uses Auth0's session ID (`sid`) instead.
+- `README.md` has the setup steps, and `docs/SIGN_IN_SETUP.md` the Auth0 ones. `tests/` has 188 tests. `.github/workflows/checks.yml` runs them on pull requests.
+- Sign-in: `accounts/oidc.py` (Authlib), `accounts/views.py`, `accounts/forms.py` (reserved usernames), plain unstyled pages in `templates/`. An account is created only once a username is chosen; pending username selection uses a browser-session cookie (`set_expiry(0)`) and has a **Cancel** button (`POST /sign-in/cancel/`) that drops pending state and ends the provider's session too. No login token is stored, even on the server; sign-out uses Auth0's session ID (`sid`) instead.
+- `Bespoke_Logo_Standin.jpeg` in the repo root is just a logo (currently unreferenced).
 - Admin: `accounts/admin_site.py` replaces Django's login, logout and password pages. Signed-in people who aren't admins get a 404. `config/apps.py` switches it on.
 - `accounts` app: `User`, `Identity`, the `set_role` command, and `SessionBackend`, which loads signed-in users but can't check passwords. `is_staff` means admin, with full rights in the Django admin; there are no per-user permissions.
 - Private by default: `LoginRequiredMiddleware`, with `@login_not_required` on public views and the approved list in `tests/test_private_by_default.py`. `SuspendedUserMiddleware` shows suspended people one page. `REST_FRAMEWORK` in `base.py` already requires sign-in, but **REST Framework isn't installed yet**, so test that setting when it is.
@@ -36,8 +38,8 @@ Claude keeps this file up to date. It describes **now**; the plan is in [LAUNCH_
 
 ## Next step
 
-1. The user merges the `2.1-content-models` pull request once its checks pass; that deploys it. Claude doesn't merge.
-2. After the merge: check the deploy's migration step succeeded. This is the first deploy that creates tables since the limited roles were made, so also check `bespoke_app` can read them (`check_database_role` only reads `django_migrations`), that the next backup succeeds with them, and that Google or Microsoft sign-in still works (the first deploy with server-side binding, and the user has to do the sign-in).
+1. Confirm whether the live Google/Microsoft sign-in worked on `bespoke.nicholasnevins.com` after clearing cache (user reported getting stuck at username select after clicking Google for the same email as `Bespoke_Admin` on Microsoft, then logging in properly after clearing cache).
+2. Open and merge a PR for `2.1-deploy-status` once checks pass (includes the cancel/browser-close fix and this STATUS update).
 3. Then 2.2 (seed data), including standalone books and a shared series (roadmap D7).
 
 Live address: `https://bespoke.nicholasnevins.com` (Azure's own address still answers, but sign-in there no longer works). Sign-in goes through `https://login.bespoke.nicholasnevins.com`. Bespoke_Admin is admin and author (`set_role`, 2026-12-16). Microsoft's client secret in Entra expires; the user was asked to put the date in their calendar.
@@ -46,14 +48,12 @@ The app is `bespoke-library` in resource group `bespoke-library`, environment `b
 
 The app uses Neon's direct address. If it ever uses the pooled one, set `DISABLE_SERVER_SIDE_CURSORS = True`.
 
-For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner, direct) and `.env.neon-app` (`bespoke_app`, direct) with the image, for example `docker run --rm --env-file .env.neon-app bespoke-library python manage.py check_database_role`. Never read or print those files. Set real Neon passwords with Neon's Reset password (Branches > Primary > Roles & Databases), never with SQL: Neon keeps SQL text, passwords included.
+For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner, direct) and `.env.neon-app` (`bespoke_app`, direct) with the image (build it from current `main` first: a stale local `bespoke-library` image lacks newer code and settings; on Windows `manage.py shell` ignores piped scripts, so use `-c` outside the container), for example `docker run --rm --env-file .env.neon-app bespoke-library python manage.py check_database_role`. Never read or print those files. Set real Neon passwords with Neon's Reset password (Branches > Primary > Roles & Databases), never with SQL: Neon keeps SQL text, passwords included.
 
 ## Waiting on the user
 
 - [ ] Optional: remove the Azure address from `CSRF_TRUSTED_ORIGINS` and `ALLOWED_HOSTS`, since sign-in no longer works there. **Not from `ALLOWED_HOSTS` until `scripts/deploy.sh` is changed:** its last step loads the Azure address (`ingress.fqdn`), so every deploy would report failure after the app had already been updated.
-- [ ] Optional: delete the merged branches on GitHub: all 22 besides `main` are merged (`git ls-remote` and ancestry, 2026-12-17).
-- [ ] Optional: say what `Bespoke_Logo_Standin.jpeg` in the repo root is for (added by the user in pull request 13; nothing references it).
-- [ ] Optional: the local database holds a restored copy of the old live test accounts (3 users); `manage.py flush` clears it.
+- [ ] Optional: delete the merged branches on GitHub: all 23 besides `main` are merged (`git ls-remote` and ancestry, 2026-12-17).
 - [ ] Before readers come: if Google's app is still "Testing", decide whether to publish it (basic sign-in scopes usually need no review).
 
 ## Watch for
@@ -91,6 +91,7 @@ For one-off commands against Neon, use the git-ignored `.env.neon-owner` (owner,
 
 Newest first, 5 at most.
 
-- **2026-12-17:** Set `SITE_URL` (user's request). Found that `deploy.sh` depends on the Azure address. First scheduled backup ran. Built 2.1, with a log filter after finding that database errors quote manuscript text. User decisions: D7 (one book table, optional series, no special names; hence migration 0003) and server-side binding. Opened 2.1 for merging.
+- **2026-12-21:** Confirmed nightly backup `50337221363` (first after 2.1 deploy) succeeded. Flushed local database (0 users, 0 identities, 0 sessions). Noted `Bespoke_Logo_Standin.jpeg` is a logo. Added Cancel button (`POST /sign-in/cancel/`) and browser-close expiry (`set_expiry(0)`) for pending username selection; 188 tests passing.
+- **2026-12-17:** Set `SITE_URL` (user's request). Found that `deploy.sh` depends on the Azure address. First scheduled backup ran. Built 2.1, with a log filter after finding that database errors quote manuscript text. User decisions: D7 (one book table, optional series, no special names; hence migration 0003) and server-side binding. The user merged 2.1; deploy and Neon tables checked.
 - **2026-12-16 (2):** User bought `nicholasnevins.com` (Cloudflare DNS). Site moved to `bespoke.nicholasnevins.com` (Azure managed certificate, Pending for 25+ minutes), Auth0 custom domain `login.bespoke.nicholasnevins.com`, issuer switched. Deleted the 3 live test accounts (user's choice); the user signed in with Google and Microsoft; Bespoke_Admin made admin and author. HSTS raised to a year (pull request 19, checked live); 1.8f and 1.8 ticked.
 - **2026-12-16:** Account picker checked (pull request 11). 1.9 backups built and set up (pull requests 12, 14, 15): R2, a post-quantum age key, read-only Neon role; first run restored locally (3 users) and signed in to. 1.10 uptime check (16, 17); error tracker deferred. Exit gate 1 passed after checking browser storage on the live site; Phase 2 begins.

@@ -10,4 +10,9 @@
     {{ form.as_div }}
     <button type="submit">Continue</button>
   </form>
+  <p>Signed in with the wrong account? Cancel to start over.</p>
+  <form method="post" action="{% url 'cancel_sign_in' %}">
+    {% csrf_token %}
+    <button type="submit">Cancel</button>
+  </form>
 {% endblock %}
