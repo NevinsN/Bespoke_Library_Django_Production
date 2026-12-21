@@ -228,8 +228,66 @@ def test_username_page_expires(client, provider):
     session = client.session
     session["sign_in_pending"] = {**session["sign_in_pending"], "expires": time.time() - 1}
     session.save()
-    client.post("/sign-in/username/", {"username": "Wren"})
+    reply = client.post("/sign-in/username/", {"username": "Wren"})
+    assert reply["Location"] == "/sign-in/"
+    assert "sign_in_pending" not in client.session
     assert User.objects.count() == 0
+
+
+def test_pending_username_session_expires_at_browser_close(client, provider):
+    reply = sign_in(client, provider)
+    assert reply["Location"] == "/sign-in/username/"
+    assert client.session.get_expire_at_browser_close() is True
+    cookie = client.cookies["sessionid"]
+    assert cookie["max-age"] == ""
+    assert cookie["expires"] == ""
+
+    # Completing sign-up restores the normal session lifetime.
+    client.post("/sign-in/username/", {"username": "Wren"})
+    assert client.session.get_expire_at_browser_close() is False
+    assert int(client.cookies["sessionid"]["max-age"]) > 0
+
+
+def test_cancel_sign_in_clears_pending_state_and_ends_provider_session(client, provider):
+    sign_in(client, provider)
+    page = client.get("/sign-in/username/")
+    assert b'action="/sign-in/cancel/"' in page.content
+    assert b"Cancel" in page.content
+
+    reply = client.post("/sign-in/cancel/")
+    url = urlsplit(reply["Location"])
+    query = parse_qs(url.query)
+    assert url.geturl().startswith(ISSUER + "oidc/logout?")
+    assert query["client_id"] == ["test-client"]
+    assert query["logout_hint"] == ["provider-session-1"]
+    assert query["post_logout_redirect_uri"] == ["http://testserver/"]
+    assert "sign_in_pending" not in client.session
+    assert User.objects.count() == 0
+    assert client.get("/sign-in/username/")["Location"] == "/sign-in/"
+
+
+def test_cancel_sign_in_requires_post(client, provider):
+    sign_in(client, provider)
+    assert client.get("/sign-in/cancel/").status_code == 405
+    assert "sign_in_pending" in client.session
+
+
+def test_cancel_sign_in_still_clears_pending_state_if_provider_is_down(client, provider):
+    sign_in(client, provider)
+    # Clear cached provider metadata so cancel has to reach the provider again.
+    get_provider.cache_clear()
+    provider.down = True
+    reply = client.post("/sign-in/cancel/", follow=True)
+    assert b"cancelled here" in reply.content
+    assert "sign_in_pending" not in client.session
+    assert User.objects.count() == 0
+
+
+def test_cancel_sign_in_does_not_sign_out_an_existing_user(client, provider, wren):
+    sign_in(client, provider)
+    reply = client.post("/sign-in/cancel/")
+    assert reply["Location"] == "/"
+    assert signed_in_as(client) == "Wren"
 
 
 def test_no_token_is_kept_anywhere(client, provider, wren):

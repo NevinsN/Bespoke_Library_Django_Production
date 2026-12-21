@@ -16,6 +16,7 @@ PUBLIC = {
     "/sign-in/",
     "/sign-in/callback/",
     "/sign-in/username/",
+    "/sign-in/cancel/",
     "/sign-out/",
 }
 

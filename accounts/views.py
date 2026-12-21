@@ -103,6 +103,8 @@ def sign_in_callback(request):
         "provider_session": provider_session,
         "expires": time.time() + PENDING_SECONDS,
     }
+    # Make this a browser-session cookie so closing the browser drops the pending sign-in.
+    request.session.set_expiry(0)
     return redirect("choose_username")
 
 
@@ -112,7 +114,8 @@ def sign_in_callback(request):
 def choose_username(request):
     pending = request.session.get(PENDING)
     if not pending or pending["expires"] < time.time():
-        request.session.pop(PENDING, None)
+        if not request.user.is_authenticated and PENDING in request.session:
+            request.session.flush()
         return redirect("home" if request.user.is_authenticated else "sign_in")
 
     form = UsernameForm(request.POST or None)
@@ -128,6 +131,26 @@ def choose_username(request):
 @login_not_required
 @never_cache
 @require_POST
+def cancel_sign_in(request):
+    """Discard a pending account setup and end the provider's session too."""
+    pending = request.session.get(PENDING)
+    if not pending:
+        return redirect("home")
+    provider_session = pending.get("provider_session")
+    request.session.flush()
+    if not is_configured():
+        return redirect("home")
+    return _end_provider_session(
+        request,
+        provider_session,
+        "Sign-in was cancelled here, but the sign-in service didn't answer. "
+        "On a shared computer, close the browser too.",
+    )
+
+
+@login_not_required
+@never_cache
+@require_POST
 def sign_out(request):
     """End our session first, then the provider's."""
     provider_session = request.session.get(PROVIDER_SESSION)
@@ -135,25 +158,12 @@ def sign_out(request):
     logout(request)
     if not was_signed_in or not is_configured():
         return redirect("home")
-
-    params = {
-        "client_id": settings.OIDC_CLIENT_ID,
-        "post_logout_redirect_uri": request.build_absolute_uri(reverse("home")),
-    }
-    if provider_session:
-        params["logout_hint"] = provider_session
-    try:
-        endpoint = get_provider().load_server_metadata()["end_session_endpoint"]
-    # KeyError: the provider doesn't offer a sign-out address.
-    except (AuthlibBaseError, RequestException, KeyError) as error:
-        logger.warning("Couldn't sign out of the login provider: %s", type(error).__name__)
-        messages.warning(
-            request,
-            "You're signed out here, but the sign-in service didn't answer. "
-            "On a shared computer, close the browser too.",
-        )
-        return redirect("home")
-    return redirect(f"{endpoint}?{urlencode(params)}")
+    return _end_provider_session(
+        request,
+        provider_session,
+        "You're signed out here, but the sign-in service didn't answer. "
+        "On a shared computer, close the browser too.",
+    )
 
 
 def _safe_next(request, url):
@@ -180,10 +190,29 @@ def _create_account(form, issuer, subject):
         return _find_identity(issuer, subject)
 
 
+def _end_provider_session(request, provider_session, failure_message):
+    params = {
+        "client_id": settings.OIDC_CLIENT_ID,
+        "post_logout_redirect_uri": request.build_absolute_uri(reverse("home")),
+    }
+    if provider_session:
+        params["logout_hint"] = provider_session
+    try:
+        endpoint = get_provider().load_server_metadata()["end_session_endpoint"]
+    # KeyError: the provider doesn't offer a sign-out address.
+    except (AuthlibBaseError, RequestException, KeyError) as error:
+        logger.warning("Couldn't sign out of the login provider: %s", type(error).__name__)
+        messages.warning(request, failure_message)
+        return redirect("home")
+    return redirect(f"{endpoint}?{urlencode(params)}")
+
+
 def _finish(request, identity, next_url, provider_session):
     identity.last_used = timezone.now()
     identity.save(update_fields=["last_used"])
     login(request, identity.user)
+    # Restore normal session lifetime if this login came from a pending browser-only session.
+    request.session.set_expiry(None)
     request.session[PROVIDER_SESSION] = provider_session
     return redirect(next_url)
 
