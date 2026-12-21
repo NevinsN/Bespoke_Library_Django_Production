@@ -2,6 +2,7 @@
 # end up in the image. Add new Django apps here.
 *
 !accounts
+!access
 !config
 !library
 !templates

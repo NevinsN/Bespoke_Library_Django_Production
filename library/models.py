@@ -47,11 +47,46 @@ class LibraryModel(models.Model):
         return f"{type(self).__name__} {self.pk}"
 
 
+class SeriesQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        from access import policy
+
+        return policy.visible_series(user, self)
+
+
+class ManuscriptQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        from access import policy
+
+        return policy.visible_manuscripts(user, self)
+
+
+class DraftQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        from access import policy
+
+        return policy.visible_drafts(user, self)
+
+
+class ChapterQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        from access import policy
+
+        return policy.visible_chapters(user, self)
+
+    def listed_for(self, user):
+        from access import policy
+
+        return policy.listed_chapters(user, self)
+
+
 class Series(LibraryModel):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="series"
     )
     name = models.CharField(max_length=128)
+
+    objects = SeriesQuerySet.as_manager()
 
     class Meta:
         verbose_name_plural = "series"
@@ -88,6 +123,8 @@ class Manuscript(LibraryModel):
     pen_name = models.CharField(max_length=100)
     deleted_at = models.DateTimeField(null=True, blank=True)
 
+    objects = ManuscriptQuerySet.as_manager()
+
     @property
     def is_standalone(self):
         """Whether it has no series. Not stored, so it can't disagree with series."""
@@ -105,6 +142,8 @@ class Draft(LibraryModel):
     visible_mark = models.BooleanField(default=True, db_default=True)
     force_hidden_at = models.DateTimeField(null=True, blank=True)
 
+    objects = DraftQuerySet.as_manager()
+
 
 class Chapter(LibraryModel):
     draft = models.ForeignKey(Draft, on_delete=models.CASCADE, related_name="chapters")
@@ -120,6 +159,8 @@ class Chapter(LibraryModel):
     current_revision = models.ForeignKey(
         "ChapterRevision", on_delete=models.RESTRICT, null=True, blank=True, related_name="+"
     )
+
+    objects = ChapterQuerySet.as_manager()
 
     class Meta:
         constraints = [
