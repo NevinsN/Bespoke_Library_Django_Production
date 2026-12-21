@@ -345,9 +345,9 @@ We deploy in Phase 1, before there are features, so hosting problems show up ear
   - New chapters are hidden and new drafts are private.
   - **Done when:** the database itself rejects duplicates, not just the forms.
 
-- [ ] **2.2 Seed data (S).** A command creates an admin, two authors, three readers, and books covering every case: hidden, upcoming, public, force-hidden, standalone, series-level access, and a series that happens to be named "Standalone".
+- [x] **2.2 Seed data (S).** A command creates an admin, two authors, three readers, and books covering every case: hidden, upcoming, public, force-hidden, standalone, series-level access, and a series that happens to be named "Standalone".
 
-- [ ] **2.3 The access module (L).** This is the most important code in the project.
+- [x] **2.3 The access module (L).** This is the most important code in the project.
   - One module answers "what may this user do with this thing?" and "which things can this user see?". Every page, API and download uses it.
   - It follows the [access rules](#reference-access-rules) exactly.
   - A standalone book gets nothing from the series level (D7). **Find series grants by starting from the book** (`series__manuscripts=book`), which matches nothing for a standalone one. Never `filter(series=book.series)`: when that's empty it matches every book-level and draft-level grant, and every author's standalone books. A test proves that someone with a grant on one standalone book can't open another.
